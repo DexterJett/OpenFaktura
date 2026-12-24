@@ -1,0 +1,196 @@
+import { allocateNumber } from '../../shared/domain/numberRange'
+import type { Customer, CustomerInput } from '../../shared/types'
+import type { AppDatabase } from './database'
+import { mapCustomer } from './mappers'
+import { getSettings, saveSettings } from './settingsRepo'
+
+function nowIso(): string {
+  return new Date().toISOString()
+}
+
+function normalizeInput(input: CustomerInput): CustomerInput {
+  const companyName = input.companyName.trim()
+  if (!companyName) {
+    throw new Error('Firma oder Name ist erforderlich.')
+  }
+  return {
+    ...input,
+    customerNumber: input.customerNumber.trim(),
+    companyName,
+    contactPerson: input.contactPerson.trim(),
+    email: input.email.trim(),
+    phone: input.phone.trim(),
+    billingStreet: input.billingStreet.trim(),
+    billingZip: input.billingZip.trim(),
+    billingCity: input.billingCity.trim(),
+    billingCountry: input.billingCountry.trim() || 'LI',
+    siteStreet: input.siteStreet.trim(),
+    siteZip: input.siteZip.trim(),
+    siteCity: input.siteCity.trim(),
+    siteNotes: input.siteNotes.trim(),
+    notes: input.notes.trim()
+  }
+}
+
+export function listCustomers(db: AppDatabase, query = ''): Customer[] {
+  const trimmed = query.trim()
+  if (!trimmed) {
+    return db
+      .all<Record<string, unknown>>(
+        'SELECT * FROM customers ORDER BY company_name COLLATE NOCASE ASC, id ASC'
+      )
+      .map(mapCustomer)
+  }
+
+  const like = `%${trimmed}%`
+  return db
+    .all<Record<string, unknown>>(
+      `SELECT * FROM customers
+       WHERE customer_number LIKE ?
+          OR company_name LIKE ?
+          OR contact_person LIKE ?
+          OR email LIKE ?
+          OR phone LIKE ?
+          OR billing_city LIKE ?
+          OR site_city LIKE ?
+          OR site_street LIKE ?
+       ORDER BY company_name COLLATE NOCASE ASC, id ASC`,
+      [like, like, like, like, like, like, like, like]
+    )
+    .map(mapCustomer)
+}
+
+export function getCustomer(db: AppDatabase, id: number): Customer | undefined {
+  const row = db.get<Record<string, unknown>>('SELECT * FROM customers WHERE id = ?', [id])
+  return row ? mapCustomer(row) : undefined
+}
+
+function customerNumberExists(db: AppDatabase, customerNumber: string): boolean {
+  return Boolean(
+    db.get<{ id: number }>('SELECT id FROM customers WHERE customer_number = ?', [customerNumber])
+  )
+}
+
+function allocateUnusedCustomerNumber(db: AppDatabase): string {
+  const settings = getSettings(db)
+  let range = settings.numberRanges.customers
+  let allocated = allocateNumber(range)
+
+  while (customerNumberExists(db, allocated.value)) {
+    range = allocated.nextRange
+    allocated = allocateNumber(range)
+  }
+
+  saveSettings(db, {
+    ...settings,
+    numberRanges: {
+      ...settings.numberRanges,
+      customers: allocated.nextRange
+    }
+  })
+  return allocated.value
+}
+
+export function createCustomer(db: AppDatabase, input: CustomerInput): Customer {
+  const data = normalizeInput(input)
+
+  return db.transaction(() => {
+    const customerNumber = data.customerNumber || allocateUnusedCustomerNumber(db)
+    if (data.customerNumber && customerNumberExists(db, customerNumber)) {
+      throw new Error(`Die Kundennummer ${customerNumber} ist bereits vergeben.`)
+    }
+
+    const timestamp = nowIso()
+    db.run(
+      `INSERT INTO customers (
+        customer_number, company_name, contact_person, email, phone,
+        billing_street, billing_zip, billing_city, billing_country,
+        site_street, site_zip, site_city, site_notes, notes, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        customerNumber,
+        data.companyName,
+        data.contactPerson,
+        data.email,
+        data.phone,
+        data.billingStreet,
+        data.billingZip,
+        data.billingCity,
+        data.billingCountry,
+        data.siteStreet,
+        data.siteZip,
+        data.siteCity,
+        data.siteNotes,
+        data.notes,
+        timestamp,
+        timestamp
+      ]
+    )
+
+    const created = db.get<Record<string, unknown>>(
+      'SELECT * FROM customers WHERE customer_number = ?',
+      [customerNumber]
+    )
+    if (!created) {
+      throw new Error('Kunde konnte nicht gespeichert werden.')
+    }
+    return mapCustomer(created)
+  })
+}
+
+export function updateCustomer(db: AppDatabase, id: number, input: CustomerInput): Customer {
+  const existing = getCustomer(db, id)
+  if (!existing) {
+    throw new Error('Kunde wurde nicht gefunden.')
+  }
+  const data = normalizeInput({
+    ...input,
+    customerNumber: input.customerNumber.trim() || existing.customerNumber
+  })
+
+  db.run(
+    `UPDATE customers SET
+      customer_number = ?, company_name = ?, contact_person = ?, email = ?, phone = ?,
+      billing_street = ?, billing_zip = ?, billing_city = ?, billing_country = ?,
+      site_street = ?, site_zip = ?, site_city = ?, site_notes = ?, notes = ?, updated_at = ?
+     WHERE id = ?`,
+    [
+      data.customerNumber,
+      data.companyName,
+      data.contactPerson,
+      data.email,
+      data.phone,
+      data.billingStreet,
+      data.billingZip,
+      data.billingCity,
+      data.billingCountry,
+      data.siteStreet,
+      data.siteZip,
+      data.siteCity,
+      data.siteNotes,
+      data.notes,
+      nowIso(),
+      id
+    ]
+  )
+  db.persist()
+  const updated = getCustomer(db, id)
+  if (!updated) {
+    throw new Error('Kunde konnte nicht aktualisiert werden.')
+  }
+  return updated
+}
+
+export function deleteCustomer(db: AppDatabase, id: number): void {
+  const existing = getCustomer(db, id)
+  if (!existing) {
+    throw new Error('Kunde wurde nicht gefunden.')
+  }
+  db.run('DELETE FROM customers WHERE id = ?', [id])
+  db.persist()
+}
+
+export function countCustomers(db: AppDatabase): number {
+  const row = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM customers')
+  return Number(row?.count ?? 0)
+}
