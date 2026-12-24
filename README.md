@@ -4,7 +4,7 @@ OpenFaktura ist eine schlanke, lokale Desktop-Anwendung für Angebote, Aufträge
 
 Die Oberfläche ist auf Deutsch. Firmendaten, MWST, Nummernkreise und optionale Module lassen sich in den Einstellungen anpassen.
 
-**English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. This repository currently contains the foundation plus quotes, orders, invoices, recurring invoices, dunning, PDF export, and optional Swiss/Liechtenstein QR-bills.
+**English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. The MVP now covers quotes, orders, invoices, recurring invoices, dunning, PDF/QR bills, time tracking, work reports, expenses, and a simple revenue overview.
 
 ## Voraussetzungen
 
@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Die App öffnet ein Desktop-Fenster. Die Datenbank liegt im Benutzerprofil unter dem Electron-Pfad `userData` als `openfaktura.db`.
+Die App öffnet ein Desktop-Fenster. Die Datenbank liegt im Benutzerprofil unter dem Electron-Pfad `userData` als `openfaktura.db`. Belege zu Ausgaben liegen im Unterordner `receipts`.
 
 ## Nützliche Befehle
 
@@ -36,7 +36,7 @@ npm run dist:win
 
 ## Was in diesem Stand funktioniert
 
-- Übersicht mit Live-Zählern für Kunden, Angebote, Aufträge, offene und überfällige Rechnungen, fällige Vorlagen und Mahnbedarf
+- Übersicht mit Live-Zählern für Kunden, Angebote, Aufträge, offene und überfällige Rechnungen, fällige Vorlagen, Mahnbedarf, offene Stunden, Rapporte und Ausgaben
 - Kundenstamm mit Rechnungs- und Objektadresse
 - Leistungs- und Produktkatalog
 - Angebote / Offerten mit PDF-Export und 1-Klick-Umwandlung in Auftrag oder Rechnung
@@ -45,8 +45,11 @@ npm run dist:win
 - Wiederkehrende Rechnungen für laufende Verträge inkl. Sammelabrechnung fälliger Vorlagen
 - Mahnwesen mit Zahlungserinnerung, 1. und 2. Mahnung sowie PDF, optional mit QR-Zahlteil
 - PDF-Export, optional mit Swiss/Liechtenstein QR-Zahlteil
+- Zeiterfassung auf Kunden und Aufträge mit 1-Klick-Übernahme in eine Rechnung
+- Arbeitsrapporte und Lieferscheine mit PDF und Unterschriftszeilen
+- Ausgaben und Belege mit Suche, Filtern, Beleganhang und CSV-Export
+- Einfache Einnahmen-Übersicht mit Zeitraum, Kennzahlen, Monatsbalken, MWST-Saldo und CSV-Export
 - Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module und Backup
-- Platzhalter für die nächsten Fachmodule
 
 ## Datenbankwahl
 

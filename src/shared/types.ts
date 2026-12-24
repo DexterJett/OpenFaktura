@@ -15,6 +15,23 @@ export type InvoiceDocumentType = 'invoice' | 'partial_invoice' | 'credit_note'
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired'
 export type RecurringInterval = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly'
 export type DunningLevel = 1 | 2 | 3
+export type TimeBillingStatus = 'unbilled' | 'billed'
+export type WorkReportKind = 'work_report' | 'delivery_note'
+export type WorkReportStatus = 'draft' | 'completed' | 'signed'
+export type ExpenseCategory =
+  | 'Reinigungsmittel'
+  | 'Material'
+  | 'Fahrzeug'
+  | 'Büro'
+  | 'Versicherung'
+  | 'Sonstiges'
+export type ExpensePaymentMethod = 'Bar' | 'Bank' | 'Karte' | 'Sonstiges'
+export type RevenuePeriodPreset =
+  | 'current_month'
+  | 'current_quarter'
+  | 'current_year'
+  | 'last_year'
+  | 'custom'
 
 export interface VatRate {
   id: string
@@ -398,6 +415,217 @@ export interface DunningCandidate {
   status: InvoiceStatus
 }
 
+export interface TimeEntry {
+  id: number
+  customerId: number
+  customerName: string
+  orderId: number | null
+  orderNumber: string
+  workDate: string
+  startTime: string
+  endTime: string
+  durationHours: number
+  hourlyRate: number
+  vatRate: number
+  description: string
+  billable: boolean
+  billedInvoiceId: number | null
+  billedInvoiceNumber: string
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TimeEntryInput {
+  customerId: number
+  orderId: number | null
+  workDate: string
+  startTime: string
+  endTime: string
+  durationHours: number
+  hourlyRate: number
+  vatRate: number
+  description: string
+  billable: boolean
+  notes: string
+}
+
+export interface TimeEntryListQuery {
+  query?: string
+  customerId?: number | ''
+  orderId?: number | ''
+  billingStatus?: TimeBillingStatus | ''
+}
+
+export interface TimeBillingInput {
+  entryIds: number[]
+  invoiceId?: number | null
+}
+
+export interface WorkReportItem {
+  id: number
+  position: number
+  description: string
+  quantity: number
+  unit: string
+}
+
+export interface WorkReportItemInput {
+  description: string
+  quantity: number
+  unit: string
+}
+
+export interface WorkReport {
+  id: number
+  reportNumber: string
+  documentKind: WorkReportKind
+  customerId: number
+  customerName: string
+  orderId: number | null
+  orderNumber: string
+  serviceDate: string
+  billingName: string
+  billingStreet: string
+  billingZip: string
+  billingCity: string
+  billingCountry: string
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  title: string
+  summary: string
+  notes: string
+  signedByCustomer: string
+  signedByStaff: string
+  status: WorkReportStatus
+  items: WorkReportItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface WorkReportInput {
+  documentKind: WorkReportKind
+  customerId: number
+  orderId: number | null
+  serviceDate: string
+  billingName: string
+  billingStreet: string
+  billingZip: string
+  billingCity: string
+  billingCountry: string
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  title: string
+  summary: string
+  notes: string
+  signedByCustomer: string
+  signedByStaff: string
+  status: WorkReportStatus
+  items: WorkReportItemInput[]
+}
+
+export interface WorkReportListQuery {
+  query?: string
+  status?: WorkReportStatus | ''
+  documentKind?: WorkReportKind | ''
+  customerId?: number | ''
+}
+
+export interface Expense {
+  id: number
+  expenseDate: string
+  supplier: string
+  category: ExpenseCategory
+  description: string
+  netAmount: number
+  vatRate: number
+  vatAmount: number
+  grossAmount: number
+  currency: CurrencyCode
+  paymentMethod: ExpensePaymentMethod
+  receiptFilename: string
+  receiptPath: string
+  receiptDataBase64: string
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ExpenseInput {
+  expenseDate: string
+  supplier: string
+  category: ExpenseCategory
+  description: string
+  netAmount: number
+  vatRate: number
+  currency: CurrencyCode
+  paymentMethod: ExpensePaymentMethod
+  notes: string
+}
+
+export interface ExpenseListQuery {
+  query?: string
+  category?: ExpenseCategory | ''
+  fromDate?: string
+  toDate?: string
+}
+
+export interface ExpenseTotals {
+  count: number
+  netAmount: number
+  vatAmount: number
+  grossAmount: number
+}
+
+export interface ExpenseReceiptAttachInput {
+  filename: string
+  dataBase64: string
+}
+
+export interface RevenuePeriodQuery {
+  preset: RevenuePeriodPreset
+  fromDate?: string
+  toDate?: string
+  today?: string
+}
+
+export interface RevenueMonthRow {
+  month: string
+  label: string
+  paidRevenue: number
+  expenses: number
+  net: number
+}
+
+export interface RevenueVatBucket {
+  rate: number
+  collectedVat: number
+  inputVat: number
+}
+
+export interface RevenueOverview {
+  preset: RevenuePeriodPreset
+  fromDate: string
+  toDate: string
+  currency: CurrencyCode
+  vatLiable: boolean
+  expensesEnabled: boolean
+  paidRevenue: number
+  openReceivables: number
+  overdueReceivables: number
+  expenses: number
+  netBalance: number
+  collectedVat: number
+  inputVat: number
+  vatPayable: number
+  months: RevenueMonthRow[]
+  vatByRate: RevenueVatBucket[]
+}
+
 export interface DashboardStats {
   customerCount: number
   catalogCount: number
@@ -411,6 +639,9 @@ export interface DashboardStats {
   quoteCount: number
   dueRecurringCount: number
   dunningNeededCount: number
+  unbilledTimeCount: number
+  workReportCount: number
+  expenseCount: number
 }
 
 export interface BackupPayload {
@@ -432,6 +663,10 @@ export interface BackupPayload {
     recurring_templates: Array<Record<string, unknown>>
     recurring_template_items: Array<Record<string, unknown>>
     dunning_notices: Array<Record<string, unknown>>
+    time_entries: Array<Record<string, unknown>>
+    work_reports: Array<Record<string, unknown>>
+    work_report_items: Array<Record<string, unknown>>
+    expenses: Array<Record<string, unknown>>
     schema_migrations: Array<Record<string, unknown>>
   }
 }
@@ -542,6 +777,41 @@ export const DUNNING_LEVEL_LABELS: Record<DunningLevel, string> = {
   1: 'Zahlungserinnerung',
   2: '1. Mahnung',
   3: '2. Mahnung'
+}
+
+export const TIME_BILLING_STATUS_LABELS: Record<TimeBillingStatus, string> = {
+  unbilled: 'Offen / nicht abgerechnet',
+  billed: 'Abgerechnet'
+}
+
+export const WORK_REPORT_KIND_LABELS: Record<WorkReportKind, string> = {
+  work_report: 'Arbeitsrapport',
+  delivery_note: 'Lieferschein'
+}
+
+export const WORK_REPORT_STATUS_LABELS: Record<WorkReportStatus, string> = {
+  draft: 'Entwurf',
+  completed: 'Abgeschlossen',
+  signed: 'Unterschrieben'
+}
+
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'Reinigungsmittel',
+  'Material',
+  'Fahrzeug',
+  'Büro',
+  'Versicherung',
+  'Sonstiges'
+]
+
+export const EXPENSE_PAYMENT_METHODS: ExpensePaymentMethod[] = ['Bar', 'Bank', 'Karte', 'Sonstiges']
+
+export const REVENUE_PERIOD_LABELS: Record<RevenuePeriodPreset, string> = {
+  current_month: 'Aktueller Monat',
+  current_quarter: 'Aktuelles Quartal',
+  current_year: 'Aktuelles Jahr',
+  last_year: 'Letztes Jahr',
+  custom: 'Benutzerdefiniert'
 }
 
 export const DEFAULT_UNITS = ['Std.', 'Pauschale', 'm²', 'Stk.'] as const

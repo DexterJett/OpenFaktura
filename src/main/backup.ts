@@ -16,6 +16,10 @@ const TABLE_NAMES = [
   'recurring_templates',
   'recurring_template_items',
   'dunning_notices',
+  'time_entries',
+  'work_reports',
+  'work_report_items',
+  'expenses',
   'schema_migrations'
 ] as const
 
@@ -28,7 +32,11 @@ const OPTIONAL_TABLES = [
   'quote_items',
   'recurring_templates',
   'recurring_template_items',
-  'dunning_notices'
+  'dunning_notices',
+  'time_entries',
+  'work_reports',
+  'work_report_items',
+  'expenses'
 ] as const
 
 function dumpTable(db: AppDatabase, table: (typeof TABLE_NAMES)[number]): Array<Record<string, unknown>> {
@@ -55,6 +63,10 @@ export function createBackupPayload(db: AppDatabase, appVersion: string): Backup
       recurring_templates: dumpTable(db, 'recurring_templates'),
       recurring_template_items: dumpTable(db, 'recurring_template_items'),
       dunning_notices: dumpTable(db, 'dunning_notices'),
+      time_entries: dumpTable(db, 'time_entries'),
+      work_reports: dumpTable(db, 'work_reports'),
+      work_report_items: dumpTable(db, 'work_report_items'),
+      expenses: dumpTable(db, 'expenses'),
       schema_migrations: dumpTable(db, 'schema_migrations')
     }
   }
@@ -115,6 +127,10 @@ function insertRows(
 export function restoreBackupPayload(db: AppDatabase, payload: BackupPayload): void {
   db.transaction(() => {
     db.exec('PRAGMA foreign_keys = OFF')
+    db.run('DELETE FROM expenses')
+    db.run('DELETE FROM work_report_items')
+    db.run('DELETE FROM work_reports')
+    db.run('DELETE FROM time_entries')
     db.run('DELETE FROM dunning_notices')
     db.run('DELETE FROM recurring_template_items')
     db.run('DELETE FROM recurring_templates')
@@ -141,6 +157,10 @@ export function restoreBackupPayload(db: AppDatabase, payload: BackupPayload): v
     insertRows(db, 'recurring_templates', payload.tables.recurring_templates)
     insertRows(db, 'recurring_template_items', payload.tables.recurring_template_items)
     insertRows(db, 'dunning_notices', payload.tables.dunning_notices)
+    insertRows(db, 'time_entries', payload.tables.time_entries)
+    insertRows(db, 'work_reports', payload.tables.work_reports)
+    insertRows(db, 'work_report_items', payload.tables.work_report_items)
+    insertRows(db, 'expenses', payload.tables.expenses)
     db.exec('PRAGMA foreign_keys = ON')
   })
   applyMigrations(db)

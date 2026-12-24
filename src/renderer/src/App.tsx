@@ -10,10 +10,13 @@ import { DashboardPage } from './pages/DashboardPage'
 import { DunningPage } from './pages/DunningPage'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { OrdersPage } from './pages/OrdersPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 import { QuotesPage } from './pages/QuotesPage'
 import { RecurringPage } from './pages/RecurringPage'
+import { RevenuePage } from './pages/RevenuePage'
 import { SettingsPage } from './pages/SettingsPage'
+import { TimeTrackingPage } from './pages/TimeTrackingPage'
+import { WorkReportsPage } from './pages/WorkReportsPage'
+import { ExpensesPage } from './pages/ExpensesPage'
 
 export default function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null)
@@ -86,7 +89,7 @@ export default function App() {
           path="zeiterfassung"
           element={
             settings.features.time_tracking ? (
-              <PlaceholderPage title="Zeiterfassung" text="Stunden auf Aufträge erfassen und später verrechnen." />
+              <TimeTrackingPage settings={settings} />
             ) : (
               <Navigate to="/" replace />
             )
@@ -95,18 +98,14 @@ export default function App() {
         <Route
           path="ausgaben"
           element={
-            settings.features.expenses ? (
-              <PlaceholderPage title="Ausgaben" text="Belege und Ausgaben lokal erfassen." />
-            ) : (
-              <Navigate to="/" replace />
-            )
+            settings.features.expenses ? <ExpensesPage settings={settings} /> : <Navigate to="/" replace />
           }
         />
         <Route
           path="rapporte"
           element={
             settings.features.work_reports ? (
-              <PlaceholderPage title="Arbeitsrapporte" text="Rapporte und Lieferscheine als PDF." />
+              <WorkReportsPage settings={settings} />
             ) : (
               <Navigate to="/" replace />
             )
@@ -116,7 +115,7 @@ export default function App() {
           path="einnahmen"
           element={
             settings.features.revenue_overview ? (
-              <PlaceholderPage title="Einnahmen" text="Einfache Übersicht über gestellte und bezahlte Rechnungen." />
+              <RevenuePage settings={settings} />
             ) : (
               <Navigate to="/" replace />
             )

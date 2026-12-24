@@ -193,11 +193,21 @@ export function deleteCustomer(db: AppDatabase, id: number): void {
     'SELECT COUNT(*) AS count FROM recurring_templates WHERE customer_id = ?',
     [id]
   )
+  const timeEntries = db.get<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM time_entries WHERE customer_id = ?',
+    [id]
+  )
+  const workReports = db.get<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM work_reports WHERE customer_id = ?',
+    [id]
+  )
   if (
     Number(orders?.count ?? 0) > 0 ||
     Number(invoices?.count ?? 0) > 0 ||
     Number(quotes?.count ?? 0) > 0 ||
-    Number(recurring?.count ?? 0) > 0
+    Number(recurring?.count ?? 0) > 0 ||
+    Number(timeEntries?.count ?? 0) > 0 ||
+    Number(workReports?.count ?? 0) > 0
   ) {
     throw new Error('Kunde kann nicht gelöscht werden, weil Belege oder Vorlagen vorhanden sind.')
   }

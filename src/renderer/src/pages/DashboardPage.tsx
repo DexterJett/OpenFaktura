@@ -35,6 +35,24 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
       : []),
     ...(settings.features.dunning
       ? [{ label: 'Mahnungen fällig', value: stats?.dunningNeededCount ?? '–', to: '/mahnwesen' }]
+      : []),
+    ...(settings.features.time_tracking
+      ? [{ label: 'Offene Stunden', value: stats?.unbilledTimeCount ?? '–', to: '/zeiterfassung' }]
+      : []),
+    ...(settings.features.work_reports
+      ? [{ label: 'Arbeitsrapporte', value: stats?.workReportCount ?? '–', to: '/rapporte' }]
+      : []),
+    ...(settings.features.expenses
+      ? [{ label: 'Ausgaben', value: stats?.expenseCount ?? '–', to: '/ausgaben' }]
+      : []),
+    ...(settings.features.revenue_overview
+      ? [
+          {
+            label: 'Einnahmen-Übersicht',
+            value: stats ? formatMoney(stats.paidRevenue, stats.paidRevenueCurrency) : '–',
+            to: '/einnahmen'
+          }
+        ]
       : [])
   ]
 
@@ -91,6 +109,21 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
             <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/rechnungen">
               Rechnung stellen
             </Link>
+            {settings.features.time_tracking ? (
+              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/zeiterfassung">
+                Zeit erfassen
+              </Link>
+            ) : null}
+            {settings.features.work_reports ? (
+              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/rapporte">
+                Rapport schreiben
+              </Link>
+            ) : null}
+            {settings.features.expenses ? (
+              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/ausgaben">
+                Ausgabe erfassen
+              </Link>
+            ) : null}
             <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/einstellungen">
               Firmendaten prüfen
             </Link>
