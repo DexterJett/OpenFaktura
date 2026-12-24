@@ -52,7 +52,7 @@ function createWindow(): void {
 app.whenReady().then(async () => {
   const dbPath = join(app.getPath('userData'), 'openfaktura.db')
   database = await AppDatabase.open(dbPath)
-  registerIpcHandlers(database, () => mainWindow, app.getVersion())
+  registerIpcHandlers(database, () => mainWindow, app.getVersion(), app.getPath('userData'))
   createWindow()
 
   app.on('activate', () => {

@@ -360,6 +360,10 @@ export function cancelInvoice(db: AppDatabase, id: number): Invoice {
     throw new Error('Bezahlte Rechnungen bitte über eine Gutschrift korrigieren.')
   }
   db.run(`UPDATE invoices SET status = 'canceled', updated_at = ? WHERE id = ?`, [nowIso(), id])
+  db.run('UPDATE time_entries SET billed_invoice_id = NULL, updated_at = ? WHERE billed_invoice_id = ?', [
+    nowIso(),
+    id
+  ])
   db.persist()
   const updated = getInvoice(db, id)
   if (!updated) {
@@ -384,6 +388,10 @@ export function deleteInvoice(db: AppDatabase, id: number): void {
     throw new Error('Rechnung kann nicht gelöscht werden, weil Folgebelege existieren.')
   }
   db.transaction(() => {
+    db.run('UPDATE time_entries SET billed_invoice_id = NULL, updated_at = ? WHERE billed_invoice_id = ?', [
+      nowIso(),
+      id
+    ])
     db.run('DELETE FROM dunning_notices WHERE invoice_id = ?', [id])
     db.run('DELETE FROM invoice_items WHERE invoice_id = ?', [id])
     db.run('DELETE FROM invoices WHERE id = ?', [id])

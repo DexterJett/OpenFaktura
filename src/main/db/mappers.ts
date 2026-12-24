@@ -6,6 +6,9 @@ import type {
   DocumentLineItem,
   DunningLevel,
   DunningNotice,
+  Expense,
+  ExpenseCategory,
+  ExpensePaymentMethod,
   Invoice,
   InvoiceDocumentType,
   InvoiceStatus,
@@ -15,7 +18,12 @@ import type {
   QuoteStatus,
   RecurringInterval,
   RecurringTemplate,
-  VatMode
+  TimeEntry,
+  VatMode,
+  WorkReport,
+  WorkReportItem,
+  WorkReportKind,
+  WorkReportStatus
 } from '../../shared/types'
 
 export function mapCustomer(row: Record<string, unknown>): Customer {
@@ -182,6 +190,92 @@ export function mapRecurringTemplate(
     currency: row.currency as CurrencyCode,
     notes: String(row.notes ?? ''),
     items,
+    createdAt: String(row.created_at ?? ''),
+    updatedAt: String(row.updated_at ?? '')
+  }
+}
+
+export function mapTimeEntry(row: Record<string, unknown>): TimeEntry {
+  return {
+    id: Number(row.id),
+    customerId: Number(row.customer_id),
+    customerName: String(row.customer_name ?? ''),
+    orderId: row.order_id == null ? null : Number(row.order_id),
+    orderNumber: String(row.order_number ?? ''),
+    workDate: String(row.work_date ?? ''),
+    startTime: String(row.start_time ?? ''),
+    endTime: String(row.end_time ?? ''),
+    durationHours: Number(row.duration_hours ?? 0),
+    hourlyRate: Number(row.hourly_rate ?? 0),
+    vatRate: Number(row.vat_rate ?? 0),
+    description: String(row.description ?? ''),
+    billable: Number(row.billable ?? 0) === 1,
+    billedInvoiceId: row.billed_invoice_id == null ? null : Number(row.billed_invoice_id),
+    billedInvoiceNumber: String(row.billed_invoice_number ?? ''),
+    notes: String(row.notes ?? ''),
+    createdAt: String(row.created_at ?? ''),
+    updatedAt: String(row.updated_at ?? '')
+  }
+}
+
+export function mapWorkReportItem(row: Record<string, unknown>): WorkReportItem {
+  return {
+    id: Number(row.id),
+    position: Number(row.position ?? 0),
+    description: String(row.description ?? ''),
+    quantity: Number(row.quantity ?? 0),
+    unit: String(row.unit ?? '')
+  }
+}
+
+export function mapWorkReport(row: Record<string, unknown>, items: WorkReportItem[] = []): WorkReport {
+  return {
+    id: Number(row.id),
+    reportNumber: String(row.report_number ?? ''),
+    documentKind: row.document_kind as WorkReportKind,
+    customerId: Number(row.customer_id),
+    customerName: String(row.customer_name ?? ''),
+    orderId: row.order_id == null ? null : Number(row.order_id),
+    orderNumber: String(row.order_number ?? ''),
+    serviceDate: String(row.service_date ?? ''),
+    billingName: String(row.billing_name ?? ''),
+    billingStreet: String(row.billing_street ?? ''),
+    billingZip: String(row.billing_zip ?? ''),
+    billingCity: String(row.billing_city ?? ''),
+    billingCountry: String(row.billing_country ?? ''),
+    siteStreet: String(row.site_street ?? ''),
+    siteZip: String(row.site_zip ?? ''),
+    siteCity: String(row.site_city ?? ''),
+    siteNotes: String(row.site_notes ?? ''),
+    title: String(row.title ?? ''),
+    summary: String(row.summary ?? ''),
+    notes: String(row.notes ?? ''),
+    signedByCustomer: String(row.signed_by_customer ?? ''),
+    signedByStaff: String(row.signed_by_staff ?? ''),
+    status: row.status as WorkReportStatus,
+    items,
+    createdAt: String(row.created_at ?? ''),
+    updatedAt: String(row.updated_at ?? '')
+  }
+}
+
+export function mapExpense(row: Record<string, unknown>): Expense {
+  return {
+    id: Number(row.id),
+    expenseDate: String(row.expense_date ?? ''),
+    supplier: String(row.supplier ?? ''),
+    category: row.category as ExpenseCategory,
+    description: String(row.description ?? ''),
+    netAmount: Number(row.net_amount ?? 0),
+    vatRate: Number(row.vat_rate ?? 0),
+    vatAmount: Number(row.vat_amount ?? 0),
+    grossAmount: Number(row.gross_amount ?? 0),
+    currency: row.currency as CurrencyCode,
+    paymentMethod: row.payment_method as ExpensePaymentMethod,
+    receiptFilename: String(row.receipt_filename ?? ''),
+    receiptPath: String(row.receipt_path ?? ''),
+    receiptDataBase64: String(row.receipt_data_base64 ?? ''),
+    notes: String(row.notes ?? ''),
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? '')
   }

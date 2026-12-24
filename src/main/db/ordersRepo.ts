@@ -190,6 +190,20 @@ export function deleteOrder(db: AppDatabase, id: number): void {
   if (Number(linked?.count ?? 0) > 0) {
     throw new Error('Auftrag kann nicht gelöscht werden, weil bereits Rechnungen dazu existieren.')
   }
+  const timeEntries = db.get<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM time_entries WHERE order_id = ?',
+    [id]
+  )
+  if (Number(timeEntries?.count ?? 0) > 0) {
+    throw new Error('Auftrag kann nicht gelöscht werden, weil Zeiteinträge dazu existieren.')
+  }
+  const workReports = db.get<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM work_reports WHERE order_id = ?',
+    [id]
+  )
+  if (Number(workReports?.count ?? 0) > 0) {
+    throw new Error('Auftrag kann nicht gelöscht werden, weil Arbeitsrapporte dazu existieren.')
+  }
   db.transaction(() => {
     db.run('DELETE FROM order_items WHERE order_id = ?', [id])
     db.run('DELETE FROM orders WHERE id = ?', [id])

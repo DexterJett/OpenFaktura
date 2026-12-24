@@ -1,5 +1,6 @@
-import { writeFileSync } from 'node:fs'
-import { dialog, ipcMain, type BrowserWindow } from 'electron'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { IpcChannels } from '../shared/ipc'
 import { getQrBillReadiness } from '../shared/domain/qrBill'
 import type {
@@ -8,6 +9,9 @@ import type {
   CatalogItemType,
   CustomerInput,
   DunningNoticeInput,
+  ExpenseInput,
+  ExpenseListQuery,
+  ExpenseReceiptAttachInput,
   InvoiceInput,
   InvoiceListQuery,
   OrderInput,
@@ -15,7 +19,13 @@ import type {
   QuoteInput,
   QuoteListQuery,
   RecurringTemplateInput,
-  RecurringTemplateListQuery
+  RecurringTemplateListQuery,
+  RevenuePeriodQuery,
+  TimeBillingInput,
+  TimeEntryInput,
+  TimeEntryListQuery,
+  WorkReportInput,
+  WorkReportListQuery
 } from '../shared/types'
 import { exportBackupToFile, restoreBackupFromFile } from './backup'
 import { getDashboardStats } from './dashboard'
@@ -75,6 +85,38 @@ import {
 import { defaultDunningPdfName, generateDunningPdf } from './pdf/dunningPdf'
 import { defaultInvoicePdfName, generateInvoicePdf } from './pdf/invoicePdf'
 import { defaultQuotePdfName, generateQuotePdf } from './pdf/quotePdf'
+import { defaultWorkReportPdfName, generateWorkReportPdf } from './pdf/workReportPdf'
+import {
+  attachExpenseReceipt,
+  createExpense,
+  deleteExpense,
+  expenseTotals,
+  exportExpensesCsv,
+  getExpense,
+  listExpenses,
+  resolveExpenseReceiptPath,
+  updateExpense
+} from './db/expensesRepo'
+import {
+  createTimeEntry,
+  deleteTimeEntry,
+  getTimeEntry,
+  listTimeEntries,
+  updateTimeEntry
+} from './db/timeEntriesRepo'
+import {
+  createWorkReport,
+  deleteWorkReport,
+  getWorkReport,
+  listWorkReports,
+  updateWorkReport
+} from './db/workReportsRepo'
+import { billTimeEntries } from './timeBilling'
+import { exportRevenueCsv, getRevenueOverview } from './revenue'
+import {
+  importWorkReportItemsFromOrder,
+  importWorkReportItemsFromTimeEntries
+} from './workReportImport'
 
 async function savePdf(
   getWindow: () => BrowserWindow | null,
@@ -102,7 +144,39 @@ async function savePdf(
   return { canceled: false, filePath: result.filePath }
 }
 
-export function registerIpcHandlers(db: AppDatabase, getWindow: () => BrowserWindow | null, appVersion: string): void {
+async function saveTextFile(
+  getWindow: () => BrowserWindow | null,
+  title: string,
+  defaultPath: string,
+  contents: string
+): Promise<{ canceled: boolean; filePath?: string }> {
+  const window = getWindow()
+  const result = window
+    ? await dialog.showSaveDialog(window, {
+        title,
+        defaultPath,
+        filters: [{ name: 'CSV', extensions: ['csv'] }]
+      })
+    : await dialog.showSaveDialog({
+        title,
+        defaultPath,
+        filters: [{ name: 'CSV', extensions: ['csv'] }]
+      })
+
+  if (result.canceled || !result.filePath) {
+    return { canceled: true }
+  }
+  writeFileSync(result.filePath, contents, 'utf8')
+  return { canceled: false, filePath: result.filePath }
+}
+
+export function registerIpcHandlers(
+  db: AppDatabase,
+  getWindow: () => BrowserWindow | null,
+  appVersion: string,
+  userDataPath: string
+): void {
+  const receiptsDir = join(userDataPath, 'receipts')
   ipcMain.handle(IpcChannels.settingsGet, () => getSettings(db))
   ipcMain.handle(IpcChannels.settingsUpdate, (_event, settings: AppSettings) => saveSettings(db, settings))
 
@@ -232,6 +306,121 @@ export function registerIpcHandlers(db: AppDatabase, getWindow: () => BrowserWin
     }
     const pdf = await generateDunningPdf(notice, invoice, getSettings(db))
     return savePdf(getWindow, 'Mahnung als PDF speichern', defaultDunningPdfName(notice, invoice), pdf)
+  })
+
+  ipcMain.handle(IpcChannels.timeEntriesList, (_event, query?: TimeEntryListQuery) =>
+    listTimeEntries(db, query ?? {})
+  )
+  ipcMain.handle(IpcChannels.timeEntriesGet, (_event, id: number) => getTimeEntry(db, id) ?? null)
+  ipcMain.handle(IpcChannels.timeEntriesCreate, (_event, input: TimeEntryInput) => createTimeEntry(db, input))
+  ipcMain.handle(IpcChannels.timeEntriesUpdate, (_event, id: number, input: TimeEntryInput) =>
+    updateTimeEntry(db, id, input)
+  )
+  ipcMain.handle(IpcChannels.timeEntriesDelete, (_event, id: number) => {
+    deleteTimeEntry(db, id)
+    return true
+  })
+  ipcMain.handle(IpcChannels.timeEntriesBill, (_event, input: TimeBillingInput) => billTimeEntries(db, input))
+
+  ipcMain.handle(IpcChannels.workReportsList, (_event, query?: WorkReportListQuery) =>
+    listWorkReports(db, query ?? {})
+  )
+  ipcMain.handle(IpcChannels.workReportsGet, (_event, id: number) => getWorkReport(db, id) ?? null)
+  ipcMain.handle(IpcChannels.workReportsCreate, (_event, input: WorkReportInput) => createWorkReport(db, input))
+  ipcMain.handle(IpcChannels.workReportsUpdate, (_event, id: number, input: WorkReportInput) =>
+    updateWorkReport(db, id, input)
+  )
+  ipcMain.handle(IpcChannels.workReportsDelete, (_event, id: number) => {
+    deleteWorkReport(db, id)
+    return true
+  })
+  ipcMain.handle(IpcChannels.workReportsImportOrderItems, (_event, orderId: number) =>
+    importWorkReportItemsFromOrder(db, orderId)
+  )
+  ipcMain.handle(
+    IpcChannels.workReportsImportTimeEntries,
+    (_event, orderId: number | null, customerId: number) =>
+      importWorkReportItemsFromTimeEntries(db, customerId, orderId)
+  )
+  ipcMain.handle(IpcChannels.workReportsExportPdf, async (_event, id: number) => {
+    const report = getWorkReport(db, id)
+    if (!report) {
+      throw new Error('Arbeitsrapport wurde nicht gefunden.')
+    }
+    const pdf = await generateWorkReportPdf(report, getSettings(db))
+    return savePdf(getWindow, 'Arbeitsrapport als PDF speichern', defaultWorkReportPdfName(report), pdf)
+  })
+
+  ipcMain.handle(IpcChannels.expensesList, (_event, query?: ExpenseListQuery) => listExpenses(db, query ?? {}))
+  ipcMain.handle(IpcChannels.expensesGet, (_event, id: number) => getExpense(db, id) ?? null)
+  ipcMain.handle(IpcChannels.expensesCreate, (_event, input: ExpenseInput) => createExpense(db, input))
+  ipcMain.handle(IpcChannels.expensesUpdate, (_event, id: number, input: ExpenseInput) =>
+    updateExpense(db, id, input)
+  )
+  ipcMain.handle(IpcChannels.expensesDelete, (_event, id: number) => {
+    deleteExpense(db, id)
+    return true
+  })
+  ipcMain.handle(IpcChannels.expensesTotals, (_event, query?: ExpenseListQuery) =>
+    expenseTotals(db, query ?? {})
+  )
+  ipcMain.handle(IpcChannels.expensesAttachReceipt, (_event, id: number, input: ExpenseReceiptAttachInput) =>
+    attachExpenseReceipt(db, id, input, receiptsDir)
+  )
+  ipcMain.handle(IpcChannels.expensesPickReceipt, async (_event, id: number) => {
+    const window = getWindow()
+    const result = window
+      ? await dialog.showOpenDialog(window, {
+          title: 'Beleg auswählen',
+          properties: ['openFile'],
+          filters: [{ name: 'Belege', extensions: ['pdf', 'png', 'jpg', 'jpeg'] }]
+        })
+      : await dialog.showOpenDialog({
+          title: 'Beleg auswählen',
+          properties: ['openFile'],
+          filters: [{ name: 'Belege', extensions: ['pdf', 'png', 'jpg', 'jpeg'] }]
+        })
+    if (result.canceled || result.filePaths.length === 0) {
+      return null
+    }
+    const filePath = result.filePaths[0]
+    const dataBase64 = readFileSync(filePath).toString('base64')
+    const filename = filePath.split(/[/\\]/).pop() || 'beleg'
+    return attachExpenseReceipt(db, id, { filename, dataBase64 }, receiptsDir)
+  })
+  ipcMain.handle(IpcChannels.expensesOpenReceipt, async (_event, id: number) => {
+    const expense = getExpense(db, id)
+    if (!expense) {
+      throw new Error('Ausgabe wurde nicht gefunden.')
+    }
+    const receiptPath = resolveExpenseReceiptPath(expense, receiptsDir)
+    const error = await shell.openPath(receiptPath)
+    if (error) {
+      throw new Error(error)
+    }
+    return true
+  })
+  ipcMain.handle(IpcChannels.expensesExportCsv, async (_event, query?: ExpenseListQuery) => {
+    const csv = exportExpensesCsv(db, query ?? {})
+    return saveTextFile(
+      getWindow,
+      'Ausgaben als CSV speichern',
+      `ausgaben-${new Date().toISOString().slice(0, 10)}.csv`,
+      csv
+    )
+  })
+
+  ipcMain.handle(IpcChannels.revenueOverview, (_event, query: RevenuePeriodQuery) =>
+    getRevenueOverview(db, query)
+  )
+  ipcMain.handle(IpcChannels.revenueExportCsv, async (_event, query: RevenuePeriodQuery) => {
+    const csv = exportRevenueCsv(db, query)
+    return saveTextFile(
+      getWindow,
+      'Einnahmen-Übersicht als CSV speichern',
+      `einnahmen-${new Date().toISOString().slice(0, 10)}.csv`,
+      csv
+    )
   })
 
   ipcMain.handle(IpcChannels.dashboardStats, () => getDashboardStats(db))

@@ -25,7 +25,21 @@ import type {
   RecurringGenerateResult,
   RecurringTemplate,
   RecurringTemplateInput,
-  RecurringTemplateListQuery
+  RecurringTemplateListQuery,
+  TimeBillingInput,
+  TimeEntry,
+  TimeEntryInput,
+  TimeEntryListQuery,
+  WorkReport,
+  WorkReportInput,
+  WorkReportListQuery,
+  Expense,
+  ExpenseInput,
+  ExpenseListQuery,
+  ExpenseReceiptAttachInput,
+  ExpenseTotals,
+  RevenueOverview,
+  RevenuePeriodQuery
 } from './types'
 
 export interface OpenFakturaApi {
@@ -96,6 +110,40 @@ export interface OpenFakturaApi {
     preview: (invoiceId: number) => Promise<{ level: DunningLevel; feeAmount: number; dueDate: string }>
     create: (input: DunningNoticeInput) => Promise<DunningNotice>
     exportPdf: (noticeId: number) => Promise<PdfExportResult>
+  }
+  timeEntries: {
+    list: (query?: TimeEntryListQuery) => Promise<TimeEntry[]>
+    get: (id: number) => Promise<TimeEntry | null>
+    create: (input: TimeEntryInput) => Promise<TimeEntry>
+    update: (id: number, input: TimeEntryInput) => Promise<TimeEntry>
+    delete: (id: number) => Promise<boolean>
+    bill: (input: TimeBillingInput) => Promise<Invoice>
+  }
+  workReports: {
+    list: (query?: WorkReportListQuery) => Promise<WorkReport[]>
+    get: (id: number) => Promise<WorkReport | null>
+    create: (input: WorkReportInput) => Promise<WorkReport>
+    update: (id: number, input: WorkReportInput) => Promise<WorkReport>
+    delete: (id: number) => Promise<boolean>
+    importOrderItems: (orderId: number) => Promise<WorkReportInput['items']>
+    importTimeEntries: (orderId: number | null, customerId: number) => Promise<WorkReportInput['items']>
+    exportPdf: (id: number) => Promise<PdfExportResult>
+  }
+  expenses: {
+    list: (query?: ExpenseListQuery) => Promise<Expense[]>
+    get: (id: number) => Promise<Expense | null>
+    create: (input: ExpenseInput) => Promise<Expense>
+    update: (id: number, input: ExpenseInput) => Promise<Expense>
+    delete: (id: number) => Promise<boolean>
+    totals: (query?: ExpenseListQuery) => Promise<ExpenseTotals>
+    attachReceipt: (id: number, input: ExpenseReceiptAttachInput) => Promise<Expense>
+    pickReceipt: (id: number) => Promise<Expense | null>
+    openReceipt: (id: number) => Promise<boolean>
+    exportCsv: (query?: ExpenseListQuery) => Promise<PdfExportResult>
+  }
+  revenue: {
+    overview: (query: RevenuePeriodQuery) => Promise<RevenueOverview>
+    exportCsv: (query: RevenuePeriodQuery) => Promise<PdfExportResult>
   }
   dashboard: {
     stats: () => Promise<DashboardStats>

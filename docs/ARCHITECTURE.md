@@ -12,19 +12,20 @@ Preload (contextBridge, contextIsolation)
 Main (Electron)
     ├── IPC-Handler
     ├── Backup Export / Restore
+    ├── PDF, CSV und Belegablage
     └── SQLite (sql.js) + versionierte Migrationen
 ```
 
-- **Main**: Fenster, Dateidialoge, Datenbank, Backup.
+- **Main**: Fenster, Dateidialoge, Datenbank, Backup, PDF, CSV, Belege.
 - **Preload**: schmale, typisierte API. `nodeIntegration` ist aus, `contextIsolation` ist an.
 - **Renderer**: Oberfläche, Formulare, Navigation.
-- **Shared**: Typen, Standardwerte, Nummernkreise, MWST- und Rundungshelfer.
+- **Shared**: Typen, Standardwerte, Nummernkreise, MWST-, Perioden- und Rundungshelfer.
 
 ## Datenbank
 
 Gewählt wurde **sql.js** (SQLite als WebAssembly). Native Module wie `better-sqlite3` brauchen unter Windows und in CI einen Rebuild gegen die Electron-ABI. sql.js läuft ohne Compiler, ohne `electron-rebuild` und lässt sich mit `electron-builder` paketieren. Die WASM-Datei wird aus dem ASAR ausgepackt.
 
-Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Nach Schreibzugriffen wird der Speicherstand auf die Platte geschrieben.
+Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Nach Schreibzugriffen wird der Speicherstand auf die Platte geschrieben. Ausgabenbelege liegen zusätzlich unter `userData/receipts` und als Base64 in der Datenbank, damit der JSON-Backup vollständig bleibt.
 
 ### Tabellen in diesem Stand
 
@@ -37,24 +38,26 @@ Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Nach Schreibzugr
 - `quotes` und `quote_items`
 - `recurring_templates` und `recurring_template_items`
 - `dunning_notices`
+- `time_entries`
+- `work_reports` und `work_report_items`
+- `expenses`
 
-PDF-Dateien entstehen im Main-Prozess mit `pdfkit`. Ist das Modul `qr_bill` aktiv, hängt `swissqrbill` den SIX-Zahlteil an Rechnungen und Mahnungen an.
+PDF-Dateien entstehen im Main-Prozess mit `pdfkit`. Ist das Modul `qr_bill` aktiv, hängt `swissqrbill` den SIX-Zahlteil an Rechnungen und Mahnungen an. Arbeitsrapporte und Lieferscheine nutzen dasselbe A4-Layout ohne Zahlteil, dafür mit Unterschriftszeilen.
 
-## Module und Roadmap
+## Module
 
-Die Einstellungen schalten optionale Module frei. Die Seitenleiste blendet deaktivierte Bereiche aus.
+Die Einstellungen schalten optionale Module frei. Die Seitenleiste und die Übersichtskarten blenden deaktivierte Bereiche aus. Alle MVP-Module sind als echte Fachseiten umgesetzt.
 
 | Stand | Inhalt |
 | --- | --- |
 | Foundation | Scaffolding, Einstellungen, Kunden, Katalog, Backup |
 | MVP Belege | Aufträge, Rechnungen, Teilrechnungen, Gutschriften, PDF, QR-Rechnung |
-| MVP Folgebelege (dieser Stand) | Angebote, wiederkehrende Rechnungen, Mahnwesen |
-| MVP Finanzen | Zahlungen, einfache Einnahmen |
-| MVP Einsatz | Zeiterfassung, Arbeitsrapporte, Ausgaben |
+| MVP Folgebelege | Angebote, wiederkehrende Rechnungen, Mahnwesen |
+| MVP Einsatz und Finanzen (dieser Stand) | Zeiterfassung, Arbeitsrapporte, Ausgaben, Einnahmen-Übersicht |
 
 ## Backup
 
-Der Export schreibt ein JSON mit Metadaten und allen Tabellen. Die Wiederherstellung ersetzt den lokalen Bestand und wendet danach fehlende Migrationen an.
+Der Export schreibt ein JSON mit Metadaten und allen Tabellen. Die Wiederherstellung ersetzt den lokalen Bestand und wendet danach fehlende Migrationen an. Ältere Backups ohne die neuen Tabellen bleiben lesbar.
 
 ## Build
 

@@ -25,14 +25,19 @@ describe('database migrations', () => {
         'quote_items',
         'recurring_templates',
         'recurring_template_items',
-        'dunning_notices'
+        'dunning_notices',
+        'time_entries',
+        'work_reports',
+        'work_report_items',
+        'expenses'
       ])
     )
-    expect(db.schemaVersion()).toBe(3)
+    expect(db.schemaVersion()).toBe(4)
     expect(listAppliedMigrations(db)).toEqual([
       { version: 1, name: 'initial_schema' },
       { version: 2, name: 'orders_and_invoices' },
-      { version: 3, name: 'quotes_recurring_dunning' }
+      { version: 3, name: 'quotes_recurring_dunning' },
+      { version: 4, name: 'time_tracking_work_reports_expenses' }
     ])
 
     const settings = getSettings(db)
@@ -49,7 +54,7 @@ describe('database migrations', () => {
     const db = await createTestDb()
     const { applyMigrations } = await import('../src/main/db/migrations')
     applyMigrations(db)
-    expect(listAppliedMigrations(db)).toHaveLength(3)
+    expect(listAppliedMigrations(db)).toHaveLength(4)
     db.close()
   })
 })

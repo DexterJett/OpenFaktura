@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../shared/defaults'
 import type { AppDatabase } from './database'
 
-export const CURRENT_SCHEMA_VERSION = 3
+export const CURRENT_SCHEMA_VERSION = 4
 
 interface Migration {
   version: number
@@ -285,6 +285,103 @@ const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_recurring_items_template ON recurring_template_items (template_id);
         CREATE INDEX IF NOT EXISTS idx_dunning_invoice ON dunning_notices (invoice_id);
         CREATE INDEX IF NOT EXISTS idx_dunning_level ON dunning_notices (level);
+      `)
+    }
+  },
+  {
+    version: 4,
+    name: 'time_tracking_work_reports_expenses',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS time_entries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          customer_id INTEGER NOT NULL,
+          order_id INTEGER,
+          work_date TEXT NOT NULL,
+          start_time TEXT NOT NULL DEFAULT '',
+          end_time TEXT NOT NULL DEFAULT '',
+          duration_hours REAL NOT NULL DEFAULT 0,
+          hourly_rate REAL NOT NULL DEFAULT 0,
+          vat_rate REAL NOT NULL DEFAULT 0,
+          description TEXT NOT NULL DEFAULT '',
+          billable INTEGER NOT NULL DEFAULT 1,
+          billed_invoice_id INTEGER,
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (customer_id) REFERENCES customers(id),
+          FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL,
+          FOREIGN KEY (billed_invoice_id) REFERENCES invoices(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS work_reports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          report_number TEXT NOT NULL UNIQUE,
+          document_kind TEXT NOT NULL CHECK (document_kind IN ('work_report', 'delivery_note')),
+          customer_id INTEGER NOT NULL,
+          order_id INTEGER,
+          service_date TEXT NOT NULL,
+          billing_name TEXT NOT NULL DEFAULT '',
+          billing_street TEXT NOT NULL DEFAULT '',
+          billing_zip TEXT NOT NULL DEFAULT '',
+          billing_city TEXT NOT NULL DEFAULT '',
+          billing_country TEXT NOT NULL DEFAULT 'LI',
+          site_street TEXT NOT NULL DEFAULT '',
+          site_zip TEXT NOT NULL DEFAULT '',
+          site_city TEXT NOT NULL DEFAULT '',
+          site_notes TEXT NOT NULL DEFAULT '',
+          title TEXT NOT NULL DEFAULT '',
+          summary TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '',
+          signed_by_customer TEXT NOT NULL DEFAULT '',
+          signed_by_staff TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL CHECK (status IN ('draft', 'completed', 'signed')),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (customer_id) REFERENCES customers(id),
+          FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS work_report_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          work_report_id INTEGER NOT NULL,
+          position INTEGER NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          quantity REAL NOT NULL DEFAULT 1,
+          unit TEXT NOT NULL DEFAULT '',
+          FOREIGN KEY (work_report_id) REFERENCES work_reports(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS expenses (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          expense_date TEXT NOT NULL,
+          supplier TEXT NOT NULL DEFAULT '',
+          category TEXT NOT NULL DEFAULT 'Sonstiges',
+          description TEXT NOT NULL DEFAULT '',
+          net_amount REAL NOT NULL DEFAULT 0,
+          vat_rate REAL NOT NULL DEFAULT 0,
+          vat_amount REAL NOT NULL DEFAULT 0,
+          gross_amount REAL NOT NULL DEFAULT 0,
+          currency TEXT NOT NULL CHECK (currency IN ('CHF', 'EUR')),
+          payment_method TEXT NOT NULL DEFAULT 'Bank',
+          receipt_filename TEXT NOT NULL DEFAULT '',
+          receipt_path TEXT NOT NULL DEFAULT '',
+          receipt_data_base64 TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_time_entries_customer ON time_entries (customer_id);
+        CREATE INDEX IF NOT EXISTS idx_time_entries_order ON time_entries (order_id);
+        CREATE INDEX IF NOT EXISTS idx_time_entries_date ON time_entries (work_date);
+        CREATE INDEX IF NOT EXISTS idx_time_entries_billed ON time_entries (billed_invoice_id);
+        CREATE INDEX IF NOT EXISTS idx_work_reports_customer ON work_reports (customer_id);
+        CREATE INDEX IF NOT EXISTS idx_work_reports_status ON work_reports (status);
+        CREATE INDEX IF NOT EXISTS idx_work_reports_number ON work_reports (report_number);
+        CREATE INDEX IF NOT EXISTS idx_work_report_items_report ON work_report_items (work_report_id);
+        CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses (expense_date);
+        CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
       `)
     }
   }

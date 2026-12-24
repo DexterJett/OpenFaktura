@@ -14,7 +14,16 @@ import type {
   QuoteInput,
   QuoteListQuery,
   RecurringTemplateInput,
-  RecurringTemplateListQuery
+  RecurringTemplateListQuery,
+  TimeBillingInput,
+  TimeEntryInput,
+  TimeEntryListQuery,
+  WorkReportInput,
+  WorkReportListQuery,
+  ExpenseInput,
+  ExpenseListQuery,
+  ExpenseReceiptAttachInput,
+  RevenuePeriodQuery
 } from '../shared/types'
 
 const api: OpenFakturaApi = {
@@ -91,6 +100,43 @@ const api: OpenFakturaApi = {
     preview: (invoiceId: number) => ipcRenderer.invoke(IpcChannels.dunningPreview, invoiceId),
     create: (input: DunningNoticeInput) => ipcRenderer.invoke(IpcChannels.dunningCreate, input),
     exportPdf: (noticeId: number) => ipcRenderer.invoke(IpcChannels.dunningExportPdf, noticeId)
+  },
+  timeEntries: {
+    list: (query?: TimeEntryListQuery) => ipcRenderer.invoke(IpcChannels.timeEntriesList, query),
+    get: (id: number) => ipcRenderer.invoke(IpcChannels.timeEntriesGet, id),
+    create: (input: TimeEntryInput) => ipcRenderer.invoke(IpcChannels.timeEntriesCreate, input),
+    update: (id: number, input: TimeEntryInput) => ipcRenderer.invoke(IpcChannels.timeEntriesUpdate, id, input),
+    delete: (id: number) => ipcRenderer.invoke(IpcChannels.timeEntriesDelete, id),
+    bill: (input: TimeBillingInput) => ipcRenderer.invoke(IpcChannels.timeEntriesBill, input)
+  },
+  workReports: {
+    list: (query?: WorkReportListQuery) => ipcRenderer.invoke(IpcChannels.workReportsList, query),
+    get: (id: number) => ipcRenderer.invoke(IpcChannels.workReportsGet, id),
+    create: (input: WorkReportInput) => ipcRenderer.invoke(IpcChannels.workReportsCreate, input),
+    update: (id: number, input: WorkReportInput) =>
+      ipcRenderer.invoke(IpcChannels.workReportsUpdate, id, input),
+    delete: (id: number) => ipcRenderer.invoke(IpcChannels.workReportsDelete, id),
+    importOrderItems: (orderId: number) => ipcRenderer.invoke(IpcChannels.workReportsImportOrderItems, orderId),
+    importTimeEntries: (orderId: number | null, customerId: number) =>
+      ipcRenderer.invoke(IpcChannels.workReportsImportTimeEntries, orderId, customerId),
+    exportPdf: (id: number) => ipcRenderer.invoke(IpcChannels.workReportsExportPdf, id)
+  },
+  expenses: {
+    list: (query?: ExpenseListQuery) => ipcRenderer.invoke(IpcChannels.expensesList, query),
+    get: (id: number) => ipcRenderer.invoke(IpcChannels.expensesGet, id),
+    create: (input: ExpenseInput) => ipcRenderer.invoke(IpcChannels.expensesCreate, input),
+    update: (id: number, input: ExpenseInput) => ipcRenderer.invoke(IpcChannels.expensesUpdate, id, input),
+    delete: (id: number) => ipcRenderer.invoke(IpcChannels.expensesDelete, id),
+    totals: (query?: ExpenseListQuery) => ipcRenderer.invoke(IpcChannels.expensesTotals, query),
+    attachReceipt: (id: number, input: ExpenseReceiptAttachInput) =>
+      ipcRenderer.invoke(IpcChannels.expensesAttachReceipt, id, input),
+    pickReceipt: (id: number) => ipcRenderer.invoke(IpcChannels.expensesPickReceipt, id),
+    openReceipt: (id: number) => ipcRenderer.invoke(IpcChannels.expensesOpenReceipt, id),
+    exportCsv: (query?: ExpenseListQuery) => ipcRenderer.invoke(IpcChannels.expensesExportCsv, query)
+  },
+  revenue: {
+    overview: (query: RevenuePeriodQuery) => ipcRenderer.invoke(IpcChannels.revenueOverview, query),
+    exportCsv: (query: RevenuePeriodQuery) => ipcRenderer.invoke(IpcChannels.revenueExportCsv, query)
   },
   dashboard: {
     stats: () => ipcRenderer.invoke(IpcChannels.dashboardStats)

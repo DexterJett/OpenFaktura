@@ -6,6 +6,9 @@ import { createBackupPayload, exportBackupToFile, restoreBackupFromFile } from '
 import { createCatalogItem, listCatalogItems } from '../src/main/db/catalogRepo'
 import { createCustomer, listCustomers } from '../src/main/db/customersRepo'
 import { createDunningNotice, listDunningNotices } from '../src/main/db/dunningRepo'
+import { createExpense, listExpenses } from '../src/main/db/expensesRepo'
+import { createTimeEntry, listTimeEntries } from '../src/main/db/timeEntriesRepo'
+import { createWorkReport, listWorkReports } from '../src/main/db/workReportsRepo'
 import { createInvoice, listInvoices, markInvoiceOpen } from '../src/main/db/invoicesRepo'
 import { createOrder, listOrders } from '../src/main/db/ordersRepo'
 import { createQuote, listQuotes } from '../src/main/db/quotesRepo'
@@ -139,6 +142,52 @@ describe('backup export and restore', () => {
       ]
     })
     createDunningNotice(db, { invoiceId: invoice.id, notes: 'Bitte zahlen' })
+    createTimeEntry(db, {
+      customerId: customer.id,
+      orderId: order.id,
+      workDate: '2026-03-11',
+      startTime: '08:00',
+      endTime: '10:00',
+      durationHours: 2,
+      hourlyRate: 48,
+      vatRate: 8.1,
+      description: 'Unterhaltsreinigung',
+      billable: true,
+      notes: ''
+    })
+    createWorkReport(db, {
+      documentKind: 'work_report',
+      customerId: customer.id,
+      orderId: order.id,
+      serviceDate: '2026-03-11',
+      billingName: customer.companyName,
+      billingStreet: customer.billingStreet,
+      billingZip: customer.billingZip,
+      billingCity: customer.billingCity,
+      billingCountry: customer.billingCountry,
+      siteStreet: customer.siteStreet,
+      siteZip: customer.siteZip,
+      siteCity: customer.siteCity,
+      siteNotes: '',
+      title: 'Reinigungsrapport März',
+      summary: 'Unterhalt',
+      notes: '',
+      signedByCustomer: '',
+      signedByStaff: '',
+      status: 'draft',
+      items: [{ description: 'Bodenreinigung', quantity: 2, unit: 'Std.' }]
+    })
+    createExpense(db, {
+      expenseDate: '2026-03-09',
+      supplier: 'Putzmarkt AG',
+      category: 'Reinigungsmittel',
+      description: 'Allzweckreiniger',
+      netAmount: 40,
+      vatRate: 8.1,
+      currency: 'CHF',
+      paymentMethod: 'Bank',
+      notes: ''
+    })
     createCatalogItem(db, {
       itemType: 'service',
       sku: 'S1',
@@ -162,6 +211,10 @@ describe('backup export and restore', () => {
     expect(payload.tables.recurring_templates).toHaveLength(1)
     expect(payload.tables.recurring_template_items).toHaveLength(1)
     expect(payload.tables.dunning_notices).toHaveLength(1)
+    expect(payload.tables.time_entries).toHaveLength(1)
+    expect(payload.tables.work_reports).toHaveLength(1)
+    expect(payload.tables.work_report_items).toHaveLength(1)
+    expect(payload.tables.expenses).toHaveLength(1)
 
     const dir = mkdtempSync(join(tmpdir(), 'openfaktura-'))
     const filePath = join(dir, 'backup.json')
@@ -183,6 +236,9 @@ describe('backup export and restore', () => {
     expect(listQuotes(db)[0]?.billingName).toBe('Kunde Backup')
     expect(listRecurringTemplates(db)[0]?.title).toBe('Wöchentliche Büroreinigung')
     expect(listDunningNotices(db)[0]?.notes).toBe('Bitte zahlen')
+    expect(listTimeEntries(db)[0]?.description).toBe('Unterhaltsreinigung')
+    expect(listWorkReports(db)[0]?.title).toBe('Reinigungsrapport März')
+    expect(listExpenses(db)[0]?.supplier).toBe('Putzmarkt AG')
     db.close()
   })
 })
