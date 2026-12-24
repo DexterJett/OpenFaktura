@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../shared/defaults'
 import type { AppDatabase } from './database'
 
-export const CURRENT_SCHEMA_VERSION = 1
+export const CURRENT_SCHEMA_VERSION = 2
 
 interface Migration {
   version: number
@@ -73,6 +73,106 @@ const migrations: Migration[] = [
           new Date().toISOString()
         ])
       }
+    }
+  },
+  {
+    version: 2,
+    name: 'orders_and_invoices',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS orders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_number TEXT NOT NULL UNIQUE,
+          customer_id INTEGER NOT NULL,
+          title TEXT NOT NULL DEFAULT '',
+          description TEXT NOT NULL DEFAULT '',
+          order_date TEXT NOT NULL,
+          planned_service_date TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL CHECK (status IN ('draft', 'in_progress', 'completed', 'invoiced', 'canceled')),
+          site_street TEXT NOT NULL DEFAULT '',
+          site_zip TEXT NOT NULL DEFAULT '',
+          site_city TEXT NOT NULL DEFAULT '',
+          site_notes TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (customer_id) REFERENCES customers(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS order_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_id INTEGER NOT NULL,
+          position INTEGER NOT NULL,
+          item_type TEXT NOT NULL CHECK (item_type IN ('service', 'product', 'text')),
+          catalog_item_id INTEGER,
+          description TEXT NOT NULL DEFAULT '',
+          quantity REAL NOT NULL DEFAULT 1,
+          unit TEXT NOT NULL DEFAULT '',
+          unit_price REAL NOT NULL DEFAULT 0,
+          vat_rate REAL NOT NULL DEFAULT 0,
+          FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+          FOREIGN KEY (catalog_item_id) REFERENCES catalog_items(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS invoices (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          invoice_number TEXT NOT NULL UNIQUE,
+          document_type TEXT NOT NULL CHECK (document_type IN ('invoice', 'partial_invoice', 'credit_note')),
+          order_id INTEGER,
+          related_invoice_id INTEGER,
+          customer_id INTEGER NOT NULL,
+          billing_name TEXT NOT NULL DEFAULT '',
+          billing_street TEXT NOT NULL DEFAULT '',
+          billing_zip TEXT NOT NULL DEFAULT '',
+          billing_city TEXT NOT NULL DEFAULT '',
+          billing_country TEXT NOT NULL DEFAULT 'LI',
+          site_street TEXT NOT NULL DEFAULT '',
+          site_zip TEXT NOT NULL DEFAULT '',
+          site_city TEXT NOT NULL DEFAULT '',
+          site_notes TEXT NOT NULL DEFAULT '',
+          issue_date TEXT NOT NULL,
+          due_date TEXT NOT NULL DEFAULT '',
+          paid_date TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL CHECK (status IN ('draft', 'open', 'paid', 'overdue', 'canceled')),
+          currency TEXT NOT NULL CHECK (currency IN ('CHF', 'EUR')),
+          vat_mode TEXT NOT NULL CHECK (vat_mode IN ('vat_liable', 'not_vat_liable')),
+          subtotal REAL NOT NULL DEFAULT 0,
+          vat_total REAL NOT NULL DEFAULT 0,
+          grand_total REAL NOT NULL DEFAULT 0,
+          qr_reference TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (customer_id) REFERENCES customers(id),
+          FOREIGN KEY (order_id) REFERENCES orders(id),
+          FOREIGN KEY (related_invoice_id) REFERENCES invoices(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS invoice_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          invoice_id INTEGER NOT NULL,
+          position INTEGER NOT NULL,
+          item_type TEXT NOT NULL CHECK (item_type IN ('service', 'product', 'text')),
+          catalog_item_id INTEGER,
+          description TEXT NOT NULL DEFAULT '',
+          quantity REAL NOT NULL DEFAULT 1,
+          unit TEXT NOT NULL DEFAULT '',
+          unit_price REAL NOT NULL DEFAULT 0,
+          vat_rate REAL NOT NULL DEFAULT 0,
+          FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
+          FOREIGN KEY (catalog_item_id) REFERENCES catalog_items(id) ON DELETE SET NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders (customer_id);
+        CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (status);
+        CREATE INDEX IF NOT EXISTS idx_orders_number ON orders (order_number);
+        CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items (order_id);
+        CREATE INDEX IF NOT EXISTS idx_invoices_customer ON invoices (customer_id);
+        CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices (status);
+        CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices (invoice_number);
+        CREATE INDEX IF NOT EXISTS idx_invoices_order ON invoices (order_id);
+        CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice ON invoice_items (invoice_id);
+      `)
     }
   }
 ]

@@ -9,6 +9,10 @@ export type NumberRangeKey =
   | 'credit_notes'
   | 'work_reports'
 
+export type OrderStatus = 'draft' | 'in_progress' | 'completed' | 'invoiced' | 'canceled'
+export type InvoiceStatus = 'draft' | 'open' | 'paid' | 'overdue' | 'canceled'
+export type InvoiceDocumentType = 'invoice' | 'partial_invoice' | 'credit_note'
+
 export interface VatRate {
   id: string
   name: string
@@ -111,9 +115,140 @@ export interface CatalogItem {
 
 export type CatalogItemInput = Omit<CatalogItem, 'id' | 'createdAt' | 'updatedAt'>
 
+export interface DocumentLineItem {
+  id: number
+  position: number
+  itemType: CatalogItemType
+  catalogItemId: number | null
+  description: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  vatRate: number
+}
+
+export interface DocumentLineItemInput {
+  itemType: CatalogItemType
+  catalogItemId: number | null
+  description: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  vatRate: number
+}
+
+export interface Order {
+  id: number
+  orderNumber: string
+  customerId: number
+  customerName: string
+  title: string
+  description: string
+  orderDate: string
+  plannedServiceDate: string
+  status: OrderStatus
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  notes: string
+  items: DocumentLineItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface OrderInput {
+  customerId: number
+  title: string
+  description: string
+  orderDate: string
+  plannedServiceDate: string
+  status: OrderStatus
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  notes: string
+  items: DocumentLineItemInput[]
+}
+
+export interface Invoice {
+  id: number
+  invoiceNumber: string
+  documentType: InvoiceDocumentType
+  orderId: number | null
+  orderNumber: string
+  relatedInvoiceId: number | null
+  relatedInvoiceNumber: string
+  customerId: number
+  customerName: string
+  billingName: string
+  billingStreet: string
+  billingZip: string
+  billingCity: string
+  billingCountry: string
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  issueDate: string
+  dueDate: string
+  paidDate: string
+  status: InvoiceStatus
+  currency: CurrencyCode
+  vatMode: VatMode
+  subtotal: number
+  vatTotal: number
+  grandTotal: number
+  qrReference: string
+  notes: string
+  items: DocumentLineItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface InvoiceInput {
+  documentType: InvoiceDocumentType
+  orderId: number | null
+  relatedInvoiceId: number | null
+  customerId: number
+  billingName: string
+  billingStreet: string
+  billingZip: string
+  billingCity: string
+  billingCountry: string
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  issueDate: string
+  dueDate: string
+  paidDate: string
+  status: InvoiceStatus
+  currency: CurrencyCode
+  notes: string
+  items: DocumentLineItemInput[]
+}
+
+export interface InvoiceListQuery {
+  query?: string
+  status?: InvoiceStatus | ''
+  documentType?: InvoiceDocumentType | ''
+}
+
+export interface OrderListQuery {
+  query?: string
+  status?: OrderStatus | ''
+}
+
 export interface DashboardStats {
   customerCount: number
   catalogCount: number
+  orderCount: number
+  openInvoiceCount: number
+  overdueInvoiceCount: number
+  paidRevenue: number
+  paidRevenueCurrency: CurrencyCode
   enabledModuleCount: number
   enabledModules: string[]
 }
@@ -128,6 +263,10 @@ export interface BackupPayload {
     settings: Array<Record<string, unknown>>
     customers: Array<Record<string, unknown>>
     catalog_items: Array<Record<string, unknown>>
+    orders: Array<Record<string, unknown>>
+    order_items: Array<Record<string, unknown>>
+    invoices: Array<Record<string, unknown>>
+    invoice_items: Array<Record<string, unknown>>
     schema_migrations: Array<Record<string, unknown>>
   }
 }
@@ -135,6 +274,18 @@ export interface BackupPayload {
 export interface BackupResult {
   canceled: boolean
   filePath?: string
+}
+
+export interface PdfExportResult {
+  canceled: boolean
+  filePath?: string
+}
+
+export interface QrBillReadiness {
+  enabled: boolean
+  ready: boolean
+  missingFields: string[]
+  message: string
 }
 
 export interface CalculationLineInput {
@@ -182,6 +333,28 @@ export const CATALOG_TYPE_LABELS: Record<CatalogItemType, string> = {
   service: 'Dienstleistung',
   product: 'Produkt',
   text: 'Freitext-Vorlage'
+}
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  draft: 'Entwurf',
+  in_progress: 'In Arbeit',
+  completed: 'Abgeschlossen',
+  invoiced: 'Abgerechnet',
+  canceled: 'Storniert'
+}
+
+export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
+  draft: 'Entwurf',
+  open: 'Offen',
+  paid: 'Bezahlt',
+  overdue: 'Überfällig',
+  canceled: 'Storniert'
+}
+
+export const INVOICE_DOCUMENT_TYPE_LABELS: Record<InvoiceDocumentType, string> = {
+  invoice: 'Rechnung',
+  partial_invoice: 'Teilrechnung',
+  credit_note: 'Gutschrift'
 }
 
 export const DEFAULT_UNITS = ['Std.', 'Pauschale', 'm²', 'Stk.'] as const

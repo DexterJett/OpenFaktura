@@ -32,8 +32,10 @@ Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Nach Schreibzugr
 - `settings` (eine Zeile mit JSON-Payload)
 - `customers` inkl. separater Einsatz-/Objektadresse
 - `catalog_items`
+- `orders` und `order_items`
+- `invoices` und `invoice_items`
 
-Weitere Belegtabellen folgen in späteren Migrationen.
+PDF-Dateien entstehen im Main-Prozess mit `pdfkit`. Ist das Modul `qr_bill` aktiv, hängt `swissqrbill` den SIX-Zahlteil an.
 
 ## Module und Roadmap
 
@@ -41,9 +43,9 @@ Die Einstellungen schalten optionale Module frei. Die Seitenleiste blendet deakt
 
 | Stand | Inhalt |
 | --- | --- |
-| Foundation (dieser Stand) | Scaffolding, Einstellungen, Kunden, Katalog, Backup, Platzhalter |
-| MVP Belege | Angebote, Aufträge, Rechnungen, PDF |
-| MVP Finanzen | QR-Rechnung, Zahlungen, einfache Einnahmen |
+| Foundation | Scaffolding, Einstellungen, Kunden, Katalog, Backup |
+| MVP Belege (dieser Stand) | Aufträge, Rechnungen, Teilrechnungen, Gutschriften, PDF, QR-Rechnung |
+| MVP Finanzen | Zahlungen, einfache Einnahmen |
 | MVP Einsatz | Zeiterfassung, Arbeitsrapporte, Ausgaben |
 | Ausbau | Wiederkehrende Rechnungen, Mahnwesen, Teilrechnungen/Gutschriften |
 

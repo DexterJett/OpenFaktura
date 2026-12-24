@@ -7,7 +7,7 @@ export default defineConfig({
   main: {
     build: {
       rollupOptions: {
-        external: ['sql.js']
+        external: ['sql.js', 'pdfkit', 'swissqrbill']
       }
     }
   },

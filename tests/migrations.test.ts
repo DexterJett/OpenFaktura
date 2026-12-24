@@ -12,10 +12,22 @@ describe('database migrations', () => {
       .map((row) => row.name)
 
     expect(tables).toEqual(
-      expect.arrayContaining(['schema_migrations', 'settings', 'customers', 'catalog_items'])
+      expect.arrayContaining([
+        'schema_migrations',
+        'settings',
+        'customers',
+        'catalog_items',
+        'orders',
+        'order_items',
+        'invoices',
+        'invoice_items'
+      ])
     )
-    expect(db.schemaVersion()).toBe(1)
-    expect(listAppliedMigrations(db)).toEqual([{ version: 1, name: 'initial_schema' }])
+    expect(db.schemaVersion()).toBe(2)
+    expect(listAppliedMigrations(db)).toEqual([
+      { version: 1, name: 'initial_schema' },
+      { version: 2, name: 'orders_and_invoices' }
+    ])
 
     const settings = getSettings(db)
     expect(settings.bank.defaultCurrency).toBe(DEFAULT_SETTINGS.bank.defaultCurrency)
@@ -28,7 +40,7 @@ describe('database migrations', () => {
     const db = await createTestDb()
     const { applyMigrations } = await import('../src/main/db/migrations')
     applyMigrations(db)
-    expect(listAppliedMigrations(db)).toHaveLength(1)
+    expect(listAppliedMigrations(db)).toHaveLength(2)
     db.close()
   })
 })
