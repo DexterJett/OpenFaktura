@@ -2,6 +2,7 @@ import type { AppSettings, Customer, TimeEntry, TimeEntryInput } from '../types'
 import { todayIsoDate } from './dates'
 import { defaultVatRate } from './documents'
 import { roundHalfUp } from './money'
+import { decimalHoursToHoursMinutes, hoursMinutesToDecimalHours } from './quantity'
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -19,7 +20,7 @@ export function durationHoursFromTimes(startTime: string, endTime: string): numb
   if (minutes <= 0) {
     throw new Error('Die Endzeit muss nach der Startzeit liegen.')
   }
-  return roundHalfUp(minutes / 60, 2)
+  return hoursMinutesToDecimalHours(0, minutes)
 }
 
 export function resolveDurationHours(input: Pick<TimeEntryInput, 'startTime' | 'endTime' | 'durationHours'>): number {
@@ -32,7 +33,12 @@ export function resolveDurationHours(input: Pick<TimeEntryInput, 'startTime' | '
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new Error('Bitte Stunden oder eine gültige Start- und Endzeit angeben.')
   }
-  return roundHalfUp(duration, 2)
+  const { hours, minutes } = decimalHoursToHoursMinutes(duration)
+  const snapped = hoursMinutesToDecimalHours(hours, minutes)
+  if (snapped <= 0) {
+    throw new Error('Bitte Stunden oder eine gültige Start- und Endzeit angeben.')
+  }
+  return snapped
 }
 
 export function emptyTimeEntry(settings: AppSettings, customer?: Customer | null): TimeEntryInput {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatDateDe } from '@shared/domain/dates'
 import { formatMoney } from '@shared/domain/money'
+import { formatQuantity } from '@shared/domain/quantity'
 import { emptyTimeEntry, timeEntryNetAmount } from '@shared/domain/timeTracking'
 import {
   TIME_BILLING_STATUS_LABELS,
@@ -13,6 +14,7 @@ import {
   type TimeEntry,
   type TimeEntryInput
 } from '@shared/types'
+import { QuantityInput } from '../components/QuantityInput'
 import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
 import { errorMessage } from '../lib/errors'
 
@@ -270,7 +272,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                       </div>
                       <p className="mt-1 text-sm text-muted">
                         {entry.customerName}
-                        {entry.orderNumber ? ` · ${entry.orderNumber}` : ''} · {entry.durationHours} Std. ·{' '}
+                        {entry.orderNumber ? ` · ${entry.orderNumber}` : ''} · {formatQuantity(entry.durationHours, 'Std.')} Std. ·{' '}
                         {formatMoney(timeEntryNetAmount(entry), settings.bank.defaultCurrency)}
                         {entry.billedInvoiceNumber ? ` · ${entry.billedInvoiceNumber}` : entry.billable ? ' · offen' : ' · nicht verrechenbar'}
                       </p>
@@ -371,13 +373,12 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('workDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Stunden">
-                  <Input
-                    type="number"
-                    step="0.25"
+                <Field label="Dauer">
+                  <QuantityInput
                     disabled={locked}
-                    value={form.durationHours}
-                    onChange={(event) => updateField('durationHours', Number(event.target.value))}
+                    quantity={form.durationHours}
+                    unit="Std."
+                    onChange={(quantity) => updateField('durationHours', quantity)}
                   />
                 </Field>
                 <Field label="Startzeit">

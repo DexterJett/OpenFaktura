@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit'
 import { formatDateDe } from '../../shared/domain/dates'
 import { calculateDocumentTotals } from '../../shared/domain/documents'
 import { formatMoney } from '../../shared/domain/money'
+import { formatQuantity } from '../../shared/domain/quantity'
 import type { AppSettings, Quote } from '../../shared/types'
 import { collectPdf, drawAddressBlock, drawCompanyHeader } from './pdfCommon'
 
@@ -108,9 +109,14 @@ export async function generateQuotePdf(quote: Quote, settings: AppSettings): Pro
     const rowHeight = Math.max(16, doc.heightOfString(item.description, { width: 206 }) + 4)
     doc.text(String(index + 1), columns[0].x, y, { width: columns[0].width })
     doc.text(item.description, columns[1].x, y, { width: columns[1].width })
-    doc.text(item.itemType === 'text' && item.quantity === 0 ? '' : String(item.quantity), columns[2].x, y, {
-      width: columns[2].width
-    })
+    doc.text(
+      item.itemType === 'text' && item.quantity === 0 ? '' : formatQuantity(item.quantity, item.unit),
+      columns[2].x,
+      y,
+      {
+        width: columns[2].width
+      }
+    )
     doc.text(item.unit, columns[3].x, y, { width: columns[3].width })
     doc.text(item.unitPrice ? formatMoney(item.unitPrice, quote.currency) : '', columns[4].x, y, {
       width: columns[4].width

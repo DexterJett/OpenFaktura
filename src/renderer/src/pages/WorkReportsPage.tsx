@@ -12,6 +12,7 @@ import {
   type WorkReportKind,
   type WorkReportStatus
 } from '@shared/types'
+import { QuantityInput } from '../components/QuantityInput'
 import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
 import { errorMessage } from '../lib/errors'
 
@@ -426,7 +427,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                 </div>
                 <div className="space-y-2">
                   {form.items.map((item, index) => (
-                    <div key={index} className="grid gap-2 md:grid-cols-[minmax(0,1fr)_90px_90px_auto]">
+                    <div key={index} className="grid gap-2 md:grid-cols-[minmax(0,1fr)_150px_90px_auto]">
                       <Input
                         disabled={locked}
                         placeholder="Arbeit oder Material"
@@ -438,14 +439,14 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                           updateField('items', items)
                         }}
                       />
-                      <Input
-                        type="number"
-                        step="0.25"
+                      <QuantityInput
+                        decimalStep="0.25"
                         disabled={locked}
-                        value={item.quantity}
-                        onChange={(event) => {
+                        quantity={item.quantity}
+                        unit={item.unit}
+                        onChange={(quantity) => {
                           const items = form.items.map((entry, itemIndex) =>
-                            itemIndex === index ? { ...entry, quantity: Number(event.target.value) } : entry
+                            itemIndex === index ? { ...entry, quantity } : entry
                           )
                           updateField('items', items)
                         }}

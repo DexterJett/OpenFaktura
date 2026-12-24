@@ -54,6 +54,22 @@ describe('time tracking', () => {
       notes: 'Fenster inklusive'
     })
     expect(created.durationHours).toBe(2.5)
+
+    const twentyMinutes = createTimeEntry(db, {
+      customerId: customer.id,
+      orderId: order.id,
+      workDate: '2026-03-11',
+      startTime: '08:00',
+      endTime: '08:20',
+      durationHours: 1,
+      hourlyRate: 30,
+      vatRate: 8.1,
+      description: 'Kurzreinigung',
+      billable: true,
+      notes: ''
+    })
+    expect(twentyMinutes.durationHours).toBeCloseTo(20 / 60, 10)
+    expect(twentyMinutes.durationHours * 30).toBeCloseTo(10, 10)
     expect(created.orderNumber).toBe(order.orderNumber)
 
     const updated = updateTimeEntry(db, created.id, {
@@ -66,9 +82,10 @@ describe('time tracking', () => {
     expect(updated.durationHours).toBe(3)
     expect(updated.description).toBe('Unterhalt und Fenster')
 
-    expect(listTimeEntries(db, { customerId: customer.id, billingStatus: 'unbilled' })).toHaveLength(1)
-    expect(listTimeEntries(db, { orderId: order.id })).toHaveLength(1)
+    expect(listTimeEntries(db, { customerId: customer.id, billingStatus: 'unbilled' })).toHaveLength(2)
+    expect(listTimeEntries(db, { orderId: order.id })).toHaveLength(2)
 
+    deleteTimeEntry(db, twentyMinutes.id)
     deleteTimeEntry(db, created.id)
     expect(getTimeEntry(db, created.id)).toBeUndefined()
     db.close()
