@@ -45,6 +45,7 @@ npm run dist:win
 - Wiederkehrende Rechnungen für laufende Verträge inkl. Sammelabrechnung fälliger Vorlagen
 - Mahnwesen mit Zahlungserinnerung, 1. und 2. Mahnung sowie PDF, optional mit QR-Zahlteil
 - PDF-Export, optional mit Swiss/Liechtenstein QR-Zahlteil
+- Stundenpositionen als Stunden und Minuten (60er-Basis) statt Dezimalstunden
 - Zeiterfassung auf Kunden und Aufträge mit 1-Klick-Übernahme in eine Rechnung
 - Arbeitsrapporte und Lieferscheine mit PDF und Unterschriftszeilen
 - Ausgaben und Belege mit Suche, Filtern, Beleganhang und CSV-Export

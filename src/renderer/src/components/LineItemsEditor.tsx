@@ -9,6 +9,7 @@ import {
   type DocumentLineItemInput,
   type VatMode
 } from '@shared/types'
+import { QuantityInput } from './QuantityInput'
 import { Button, Field, Input, Select } from './ui'
 
 export function LineItemsEditor({
@@ -109,14 +110,13 @@ export function LineItemsEditor({
                     />
                   </Field>
                 </div>
-                <div className="md:col-span-2">
+                <div className="md:col-span-3">
                   <Field label="Menge">
-                    <Input
+                    <QuantityInput
                       disabled={disabled}
-                      type="number"
-                      step="0.01"
-                      value={item.quantity}
-                      onChange={(event) => updateItem(index, { quantity: Number(event.target.value) })}
+                      quantity={item.quantity}
+                      unit={item.unit}
+                      onChange={(quantity) => updateItem(index, { quantity })}
                     />
                   </Field>
                 </div>

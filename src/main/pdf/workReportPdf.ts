@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit'
 import { formatDateDe } from '../../shared/domain/dates'
+import { formatQuantity } from '../../shared/domain/quantity'
 import {
   WORK_REPORT_KIND_LABELS,
   WORK_REPORT_STATUS_LABELS,
@@ -105,7 +106,7 @@ export async function generateWorkReportPdf(report: WorkReport, settings: AppSet
     const rowHeight = Math.max(16, doc.heightOfString(item.description, { width: 306 }) + 4)
     doc.text(String(index + 1), columns[0].x, y, { width: columns[0].width })
     doc.text(item.description, columns[1].x, y, { width: columns[1].width })
-    doc.text(String(item.quantity), columns[2].x, y, { width: columns[2].width })
+    doc.text(formatQuantity(item.quantity, item.unit), columns[2].x, y, { width: columns[2].width })
     doc.text(item.unit, columns[3].x, y, { width: columns[3].width })
     y += rowHeight
   })
