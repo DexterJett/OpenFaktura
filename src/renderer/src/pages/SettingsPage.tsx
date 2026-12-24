@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { DEFAULT_DUNNING_SETTINGS } from '@shared/defaults'
 import { previewNumberRange } from '@shared/domain/numberRange'
 import {
   FEATURE_LABELS,
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'vat', label: 'MWST' },
   { id: 'numbers', label: 'Nummernkreise' },
   { id: 'modules', label: 'Module' },
+  { id: 'dunning', label: 'Mahnwesen' },
   { id: 'backup', label: 'Backup' }
 ] as const
 
@@ -442,6 +444,59 @@ export function SettingsPage({
                 }
               />
             </label>
+          ))}
+        </Card>
+      ) : null}
+
+      {tab === 'dunning' ? (
+        <Card className="space-y-4">
+          <p className="text-sm text-muted">
+            Standardwerte für Zahlungserinnerung, 1. Mahnung und 2. Mahnung. Gebühr und Frist lassen sich beim Erstellen
+            noch anpassen.
+          </p>
+          {(
+            [
+              ['level1', 'Zahlungserinnerung'],
+              ['level2', '1. Mahnung'],
+              ['level3', '2. Mahnung']
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key} className="rounded-xl border border-line p-3">
+              <p className="mb-3 text-sm font-semibold">{label}</p>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Frist in Tagen">
+                  <Input
+                    type="number"
+                    value={(draft.dunning ?? DEFAULT_DUNNING_SETTINGS)[key].graceDays}
+                    onChange={(event) =>
+                      patch('dunning', {
+                        ...(draft.dunning ?? DEFAULT_DUNNING_SETTINGS),
+                        [key]: {
+                          ...(draft.dunning ?? DEFAULT_DUNNING_SETTINGS)[key],
+                          graceDays: Number(event.target.value)
+                        }
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Mahngebühr">
+                  <Input
+                    type="number"
+                    step="0.05"
+                    value={(draft.dunning ?? DEFAULT_DUNNING_SETTINGS)[key].feeAmount}
+                    onChange={(event) =>
+                      patch('dunning', {
+                        ...(draft.dunning ?? DEFAULT_DUNNING_SETTINGS),
+                        [key]: {
+                          ...(draft.dunning ?? DEFAULT_DUNNING_SETTINGS)[key],
+                          feeAmount: Number(event.target.value)
+                        }
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+            </div>
           ))}
         </Card>
       ) : null}

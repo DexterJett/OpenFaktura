@@ -1,4 +1,11 @@
-import type { AppSettings, FeatureToggles, NumberRange, NumberRangeKey, VatRate } from './types'
+import type {
+  AppSettings,
+  DunningSettings,
+  FeatureToggles,
+  NumberRange,
+  NumberRangeKey,
+  VatRate
+} from './types'
 
 export const DEFAULT_VAT_RATES: VatRate[] = [
   { id: 'standard', name: 'Normalsatz', rate: 8.1 },
@@ -32,6 +39,12 @@ export const DEFAULT_NUMBER_RANGES: Record<NumberRangeKey, NumberRange> = {
   work_reports: range('AR-', '{prefix}{year}-{number}')
 }
 
+export const DEFAULT_DUNNING_SETTINGS: DunningSettings = {
+  level1: { graceDays: 10, feeAmount: 0 },
+  level2: { graceDays: 10, feeAmount: 20 },
+  level3: { graceDays: 10, feeAmount: 40 }
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   company: {
     companyName: '',
@@ -63,5 +76,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     rates: DEFAULT_VAT_RATES
   },
   numberRanges: DEFAULT_NUMBER_RANGES,
-  features: DEFAULT_FEATURES
+  features: DEFAULT_FEATURES,
+  dunning: DEFAULT_DUNNING_SETTINGS
 }

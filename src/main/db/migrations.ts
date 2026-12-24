@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../shared/defaults'
 import type { AppDatabase } from './database'
 
-export const CURRENT_SCHEMA_VERSION = 2
+export const CURRENT_SCHEMA_VERSION = 3
 
 interface Migration {
   version: number
@@ -172,6 +172,119 @@ const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices (invoice_number);
         CREATE INDEX IF NOT EXISTS idx_invoices_order ON invoices (order_id);
         CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice ON invoice_items (invoice_id);
+      `)
+    }
+  },
+  {
+    version: 3,
+    name: 'quotes_recurring_dunning',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS quotes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          quote_number TEXT NOT NULL UNIQUE,
+          customer_id INTEGER NOT NULL,
+          billing_name TEXT NOT NULL DEFAULT '',
+          billing_street TEXT NOT NULL DEFAULT '',
+          billing_zip TEXT NOT NULL DEFAULT '',
+          billing_city TEXT NOT NULL DEFAULT '',
+          billing_country TEXT NOT NULL DEFAULT 'LI',
+          site_street TEXT NOT NULL DEFAULT '',
+          site_zip TEXT NOT NULL DEFAULT '',
+          site_city TEXT NOT NULL DEFAULT '',
+          site_notes TEXT NOT NULL DEFAULT '',
+          issue_date TEXT NOT NULL,
+          valid_until TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL CHECK (status IN ('draft', 'sent', 'accepted', 'rejected', 'expired')),
+          currency TEXT NOT NULL CHECK (currency IN ('CHF', 'EUR')),
+          vat_mode TEXT NOT NULL CHECK (vat_mode IN ('vat_liable', 'not_vat_liable')),
+          subtotal REAL NOT NULL DEFAULT 0,
+          vat_total REAL NOT NULL DEFAULT 0,
+          grand_total REAL NOT NULL DEFAULT 0,
+          notes TEXT NOT NULL DEFAULT '',
+          converted_order_id INTEGER,
+          converted_invoice_id INTEGER,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (customer_id) REFERENCES customers(id),
+          FOREIGN KEY (converted_order_id) REFERENCES orders(id) ON DELETE SET NULL,
+          FOREIGN KEY (converted_invoice_id) REFERENCES invoices(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS quote_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          quote_id INTEGER NOT NULL,
+          position INTEGER NOT NULL,
+          item_type TEXT NOT NULL CHECK (item_type IN ('service', 'product', 'text')),
+          catalog_item_id INTEGER,
+          description TEXT NOT NULL DEFAULT '',
+          quantity REAL NOT NULL DEFAULT 1,
+          unit TEXT NOT NULL DEFAULT '',
+          unit_price REAL NOT NULL DEFAULT 0,
+          vat_rate REAL NOT NULL DEFAULT 0,
+          FOREIGN KEY (quote_id) REFERENCES quotes(id) ON DELETE CASCADE,
+          FOREIGN KEY (catalog_item_id) REFERENCES catalog_items(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS recurring_templates (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL DEFAULT '',
+          customer_id INTEGER NOT NULL,
+          site_street TEXT NOT NULL DEFAULT '',
+          site_zip TEXT NOT NULL DEFAULT '',
+          site_city TEXT NOT NULL DEFAULT '',
+          site_notes TEXT NOT NULL DEFAULT '',
+          interval TEXT NOT NULL CHECK (interval IN ('weekly', 'biweekly', 'monthly', 'quarterly', 'yearly')),
+          start_date TEXT NOT NULL,
+          next_run_date TEXT NOT NULL,
+          end_date TEXT NOT NULL DEFAULT '',
+          active INTEGER NOT NULL DEFAULT 1,
+          auto_mark_open INTEGER NOT NULL DEFAULT 0,
+          currency TEXT NOT NULL CHECK (currency IN ('CHF', 'EUR')),
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (customer_id) REFERENCES customers(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS recurring_template_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          template_id INTEGER NOT NULL,
+          position INTEGER NOT NULL,
+          item_type TEXT NOT NULL CHECK (item_type IN ('service', 'product', 'text')),
+          catalog_item_id INTEGER,
+          description TEXT NOT NULL DEFAULT '',
+          quantity REAL NOT NULL DEFAULT 1,
+          unit TEXT NOT NULL DEFAULT '',
+          unit_price REAL NOT NULL DEFAULT 0,
+          vat_rate REAL NOT NULL DEFAULT 0,
+          FOREIGN KEY (template_id) REFERENCES recurring_templates(id) ON DELETE CASCADE,
+          FOREIGN KEY (catalog_item_id) REFERENCES catalog_items(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS dunning_notices (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          invoice_id INTEGER NOT NULL,
+          level INTEGER NOT NULL CHECK (level IN (1, 2, 3)),
+          notice_date TEXT NOT NULL,
+          due_date TEXT NOT NULL DEFAULT '',
+          fee_amount REAL NOT NULL DEFAULT 0,
+          total_due REAL NOT NULL DEFAULT 0,
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_quotes_customer ON quotes (customer_id);
+        CREATE INDEX IF NOT EXISTS idx_quotes_status ON quotes (status);
+        CREATE INDEX IF NOT EXISTS idx_quotes_number ON quotes (quote_number);
+        CREATE INDEX IF NOT EXISTS idx_quote_items_quote ON quote_items (quote_id);
+        CREATE INDEX IF NOT EXISTS idx_recurring_customer ON recurring_templates (customer_id);
+        CREATE INDEX IF NOT EXISTS idx_recurring_next_run ON recurring_templates (next_run_date);
+        CREATE INDEX IF NOT EXISTS idx_recurring_active ON recurring_templates (active);
+        CREATE INDEX IF NOT EXISTS idx_recurring_items_template ON recurring_template_items (template_id);
+        CREATE INDEX IF NOT EXISTS idx_dunning_invoice ON dunning_notices (invoice_id);
+        CREATE INDEX IF NOT EXISTS idx_dunning_level ON dunning_notices (level);
       `)
     }
   }

@@ -384,6 +384,7 @@ export function deleteInvoice(db: AppDatabase, id: number): void {
     throw new Error('Rechnung kann nicht gelöscht werden, weil Folgebelege existieren.')
   }
   db.transaction(() => {
+    db.run('DELETE FROM dunning_notices WHERE invoice_id = ?', [id])
     db.run('DELETE FROM invoice_items WHERE invoice_id = ?', [id])
     db.run('DELETE FROM invoices WHERE id = ?', [id])
   })

@@ -34,8 +34,11 @@ Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Nach Schreibzugr
 - `catalog_items`
 - `orders` und `order_items`
 - `invoices` und `invoice_items`
+- `quotes` und `quote_items`
+- `recurring_templates` und `recurring_template_items`
+- `dunning_notices`
 
-PDF-Dateien entstehen im Main-Prozess mit `pdfkit`. Ist das Modul `qr_bill` aktiv, hängt `swissqrbill` den SIX-Zahlteil an.
+PDF-Dateien entstehen im Main-Prozess mit `pdfkit`. Ist das Modul `qr_bill` aktiv, hängt `swissqrbill` den SIX-Zahlteil an Rechnungen und Mahnungen an.
 
 ## Module und Roadmap
 
@@ -44,10 +47,10 @@ Die Einstellungen schalten optionale Module frei. Die Seitenleiste blendet deakt
 | Stand | Inhalt |
 | --- | --- |
 | Foundation | Scaffolding, Einstellungen, Kunden, Katalog, Backup |
-| MVP Belege (dieser Stand) | Aufträge, Rechnungen, Teilrechnungen, Gutschriften, PDF, QR-Rechnung |
+| MVP Belege | Aufträge, Rechnungen, Teilrechnungen, Gutschriften, PDF, QR-Rechnung |
+| MVP Folgebelege (dieser Stand) | Angebote, wiederkehrende Rechnungen, Mahnwesen |
 | MVP Finanzen | Zahlungen, einfache Einnahmen |
 | MVP Einsatz | Zeiterfassung, Arbeitsrapporte, Ausgaben |
-| Ausbau | Wiederkehrende Rechnungen, Mahnwesen, Teilrechnungen/Gutschriften |
 
 ## Backup
 

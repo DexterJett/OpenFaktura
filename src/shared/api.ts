@@ -7,6 +7,10 @@ import type {
   Customer,
   CustomerInput,
   DashboardStats,
+  DunningCandidate,
+  DunningLevel,
+  DunningNotice,
+  DunningNoticeInput,
   Invoice,
   InvoiceInput,
   InvoiceListQuery,
@@ -14,7 +18,14 @@ import type {
   OrderInput,
   OrderListQuery,
   PdfExportResult,
-  QrBillReadiness
+  QrBillReadiness,
+  Quote,
+  QuoteInput,
+  QuoteListQuery,
+  RecurringGenerateResult,
+  RecurringTemplate,
+  RecurringTemplateInput,
+  RecurringTemplateListQuery
 } from './types'
 
 export interface OpenFakturaApi {
@@ -57,6 +68,34 @@ export interface OpenFakturaApi {
     createCreditNote: (id: number) => Promise<Invoice>
     exportPdf: (id: number) => Promise<PdfExportResult>
     qrBillStatus: () => Promise<QrBillReadiness>
+  }
+  quotes: {
+    list: (query?: QuoteListQuery) => Promise<Quote[]>
+    get: (id: number) => Promise<Quote | null>
+    create: (input: QuoteInput) => Promise<Quote>
+    update: (id: number, input: QuoteInput) => Promise<Quote>
+    delete: (id: number) => Promise<boolean>
+    convertToOrder: (id: number) => Promise<Order>
+    convertToInvoice: (id: number) => Promise<Invoice>
+    exportPdf: (id: number) => Promise<PdfExportResult>
+  }
+  recurring: {
+    list: (query?: RecurringTemplateListQuery) => Promise<RecurringTemplate[]>
+    get: (id: number) => Promise<RecurringTemplate | null>
+    create: (input: RecurringTemplateInput) => Promise<RecurringTemplate>
+    update: (id: number, input: RecurringTemplateInput) => Promise<RecurringTemplate>
+    delete: (id: number) => Promise<boolean>
+    setActive: (id: number, active: boolean) => Promise<RecurringTemplate>
+    generateOne: (id: number) => Promise<Invoice>
+    generateDue: () => Promise<RecurringGenerateResult>
+    dueCount: () => Promise<number>
+  }
+  dunning: {
+    candidates: () => Promise<DunningCandidate[]>
+    history: (invoiceId?: number) => Promise<DunningNotice[]>
+    preview: (invoiceId: number) => Promise<{ level: DunningLevel; feeAmount: number; dueDate: string }>
+    create: (input: DunningNoticeInput) => Promise<DunningNotice>
+    exportPdf: (noticeId: number) => Promise<PdfExportResult>
   }
   dashboard: {
     stats: () => Promise<DashboardStats>

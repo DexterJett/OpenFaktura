@@ -1,97 +1,30 @@
 import PDFDocument from 'pdfkit'
-import { SwissQRBill } from 'swissqrbill/pdf'
 import { formatDateDe } from '../../shared/domain/dates'
 import { calculateDocumentTotals } from '../../shared/domain/documents'
 import { formatMoney } from '../../shared/domain/money'
-import { getQrBillReadiness, normalizeCountryCode, preferredQrAccount } from '../../shared/domain/qrBill'
+import { getQrBillReadiness } from '../../shared/domain/qrBill'
 import {
   INVOICE_DOCUMENT_TYPE_LABELS,
   type AppSettings,
   type Invoice
 } from '../../shared/types'
-
-function dataUrlToBuffer(dataUrl: string): Buffer | null {
-  const match = /^data:image\/(png|jpeg|jpg);base64,(.+)$/i.exec(dataUrl)
-  if (!match) {
-    return null
-  }
-  return Buffer.from(match[2], 'base64')
-}
-
-function collectPdf(doc: PDFKit.PDFDocument): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = []
-    doc.on('data', (chunk: Buffer) => {
-      chunks.push(chunk)
-    })
-    doc.on('end', () => {
-      resolve(Buffer.concat(chunks))
-    })
-    doc.on('error', reject)
-    doc.end()
-  })
-}
-
-function drawAddressBlock(
-  doc: PDFKit.PDFDocument,
-  title: string,
-  lines: string[],
-  x: number,
-  y: number
-): number {
-  doc.font('Helvetica-Bold').fontSize(9).fillColor('#5d6b70').text(title, x, y)
-  doc.font('Helvetica').fontSize(10).fillColor('#1f2a2e')
-  let cursor = y + 14
-  for (const line of lines.filter(Boolean)) {
-    doc.text(line, x, cursor, { width: 240 })
-    cursor += 13
-  }
-  return cursor
-}
+import { attachQrPaymentSlip, collectPdf, dataUrlToBuffer, drawAddressBlock } from './pdfCommon'
 
 function attachQrBill(doc: PDFKit.PDFDocument, invoice: Invoice, settings: AppSettings): void {
   if (invoice.documentType === 'credit_note') {
     return
   }
-  const readiness = getQrBillReadiness(settings)
-  if (!readiness.enabled) {
-    return
-  }
-  if (!readiness.ready) {
-    throw new Error(readiness.message)
-  }
-
-  const account = preferredQrAccount(settings)
-  const debtorComplete =
-    invoice.billingName && invoice.billingStreet && invoice.billingZip && invoice.billingCity
-
-  const qrBill = new SwissQRBill(
-    {
-      amount: invoice.grandTotal,
-      currency: invoice.currency,
-      creditor: {
-        account,
-        name: settings.company.companyName,
-        address: settings.company.street,
-        zip: settings.company.zip,
-        city: settings.company.city,
-        country: normalizeCountryCode(settings.company.country)
-      },
-      debtor: debtorComplete
-        ? {
-            name: invoice.billingName,
-            address: invoice.billingStreet,
-            zip: invoice.billingZip,
-            city: invoice.billingCity,
-            country: normalizeCountryCode(invoice.billingCountry, 'LI')
-          }
-        : undefined,
-      reference: invoice.qrReference || undefined,
-      message: `${INVOICE_DOCUMENT_TYPE_LABELS[invoice.documentType]} ${invoice.invoiceNumber}`
-    },
-    { language: 'DE' }
-  )
-  qrBill.attachTo(doc)
+  attachQrPaymentSlip(doc, settings, {
+    amount: invoice.grandTotal,
+    currency: invoice.currency,
+    billingName: invoice.billingName,
+    billingStreet: invoice.billingStreet,
+    billingZip: invoice.billingZip,
+    billingCity: invoice.billingCity,
+    billingCountry: invoice.billingCountry,
+    reference: invoice.qrReference,
+    message: `${INVOICE_DOCUMENT_TYPE_LABELS[invoice.documentType]} ${invoice.invoiceNumber}`
+  })
 }
 
 export async function generateInvoicePdf(invoice: Invoice, settings: AppSettings): Promise<Buffer> {

@@ -5,8 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { createBackupPayload, exportBackupToFile, restoreBackupFromFile } from '../src/main/backup'
 import { createCatalogItem, listCatalogItems } from '../src/main/db/catalogRepo'
 import { createCustomer, listCustomers } from '../src/main/db/customersRepo'
-import { createInvoice, listInvoices } from '../src/main/db/invoicesRepo'
+import { createDunningNotice, listDunningNotices } from '../src/main/db/dunningRepo'
+import { createInvoice, listInvoices, markInvoiceOpen } from '../src/main/db/invoicesRepo'
 import { createOrder, listOrders } from '../src/main/db/ordersRepo'
+import { createQuote, listQuotes } from '../src/main/db/quotesRepo'
+import { createRecurringTemplate, listRecurringTemplates } from '../src/main/db/recurringRepo'
 import { getSettings, saveSettings } from '../src/main/db/settingsRepo'
 import { createTestDb } from './helpers'
 import { sampleCustomer } from './fixtures'
@@ -47,7 +50,7 @@ describe('backup export and restore', () => {
         }
       ]
     })
-    createInvoice(db, {
+    const invoice = createInvoice(db, {
       documentType: 'invoice',
       orderId: order.id,
       relatedInvoiceId: null,
@@ -62,7 +65,7 @@ describe('backup export and restore', () => {
       siteCity: customer.siteCity,
       siteNotes: '',
       issueDate: '2026-03-12',
-      dueDate: '2026-04-11',
+      dueDate: '2020-01-01',
       paidDate: '',
       status: 'draft',
       currency: 'CHF',
@@ -79,6 +82,63 @@ describe('backup export and restore', () => {
         }
       ]
     })
+    markInvoiceOpen(db, invoice.id)
+    createQuote(db, {
+      customerId: customer.id,
+      billingName: customer.companyName,
+      billingStreet: customer.billingStreet,
+      billingZip: customer.billingZip,
+      billingCity: customer.billingCity,
+      billingCountry: customer.billingCountry,
+      siteStreet: customer.siteStreet,
+      siteZip: customer.siteZip,
+      siteCity: customer.siteCity,
+      siteNotes: '',
+      issueDate: '2026-03-01',
+      validUntil: '2099-12-31',
+      status: 'draft',
+      currency: 'CHF',
+      notes: '',
+      items: [
+        {
+          itemType: 'service',
+          catalogItemId: null,
+          description: 'Fensterreinigung',
+          quantity: 1,
+          unit: 'Pauschale',
+          unitPrice: 180,
+          vatRate: 8.1
+        }
+      ]
+    })
+    createRecurringTemplate(db, {
+      title: 'Wöchentliche Büroreinigung',
+      customerId: customer.id,
+      siteStreet: customer.siteStreet,
+      siteZip: customer.siteZip,
+      siteCity: customer.siteCity,
+      siteNotes: '',
+      interval: 'weekly',
+      startDate: '2026-03-01',
+      nextRunDate: '2026-03-08',
+      endDate: '',
+      active: true,
+      autoMarkOpen: true,
+      currency: 'CHF',
+      notes: '',
+      items: [
+        {
+          itemType: 'service',
+          catalogItemId: null,
+          description: 'Unterhaltsreinigung',
+          quantity: 2,
+          unit: 'Std.',
+          unitPrice: 48,
+          vatRate: 8.1
+        }
+      ]
+    })
+    createDunningNotice(db, { invoiceId: invoice.id, notes: 'Bitte zahlen' })
     createCatalogItem(db, {
       itemType: 'service',
       sku: 'S1',
@@ -97,6 +157,11 @@ describe('backup export and restore', () => {
     expect(payload.tables.order_items).toHaveLength(1)
     expect(payload.tables.invoices).toHaveLength(1)
     expect(payload.tables.invoice_items).toHaveLength(1)
+    expect(payload.tables.quotes).toHaveLength(1)
+    expect(payload.tables.quote_items).toHaveLength(1)
+    expect(payload.tables.recurring_templates).toHaveLength(1)
+    expect(payload.tables.recurring_template_items).toHaveLength(1)
+    expect(payload.tables.dunning_notices).toHaveLength(1)
 
     const dir = mkdtempSync(join(tmpdir(), 'openfaktura-'))
     const filePath = join(dir, 'backup.json')
@@ -115,6 +180,9 @@ describe('backup export and restore', () => {
     expect(listCatalogItems(db)[0]?.name).toBe('Fensterreinigung')
     expect(listOrders(db)[0]?.title).toBe('Backup Auftrag')
     expect(listInvoices(db)[0]?.billingName).toBe('Kunde Backup')
+    expect(listQuotes(db)[0]?.billingName).toBe('Kunde Backup')
+    expect(listRecurringTemplates(db)[0]?.title).toBe('Wöchentliche Büroreinigung')
+    expect(listDunningNotices(db)[0]?.notes).toBe('Bitte zahlen')
     db.close()
   })
 })

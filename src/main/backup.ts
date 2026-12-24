@@ -11,10 +11,25 @@ const TABLE_NAMES = [
   'order_items',
   'invoices',
   'invoice_items',
+  'quotes',
+  'quote_items',
+  'recurring_templates',
+  'recurring_template_items',
+  'dunning_notices',
   'schema_migrations'
 ] as const
 
-const OPTIONAL_TABLES = ['orders', 'order_items', 'invoices', 'invoice_items'] as const
+const OPTIONAL_TABLES = [
+  'orders',
+  'order_items',
+  'invoices',
+  'invoice_items',
+  'quotes',
+  'quote_items',
+  'recurring_templates',
+  'recurring_template_items',
+  'dunning_notices'
+] as const
 
 function dumpTable(db: AppDatabase, table: (typeof TABLE_NAMES)[number]): Array<Record<string, unknown>> {
   return db.all<Record<string, unknown>>(`SELECT * FROM ${table}`)
@@ -35,6 +50,11 @@ export function createBackupPayload(db: AppDatabase, appVersion: string): Backup
       order_items: dumpTable(db, 'order_items'),
       invoices: dumpTable(db, 'invoices'),
       invoice_items: dumpTable(db, 'invoice_items'),
+      quotes: dumpTable(db, 'quotes'),
+      quote_items: dumpTable(db, 'quote_items'),
+      recurring_templates: dumpTable(db, 'recurring_templates'),
+      recurring_template_items: dumpTable(db, 'recurring_template_items'),
+      dunning_notices: dumpTable(db, 'dunning_notices'),
       schema_migrations: dumpTable(db, 'schema_migrations')
     }
   }
@@ -95,6 +115,11 @@ function insertRows(
 export function restoreBackupPayload(db: AppDatabase, payload: BackupPayload): void {
   db.transaction(() => {
     db.exec('PRAGMA foreign_keys = OFF')
+    db.run('DELETE FROM dunning_notices')
+    db.run('DELETE FROM recurring_template_items')
+    db.run('DELETE FROM recurring_templates')
+    db.run('DELETE FROM quote_items')
+    db.run('DELETE FROM quotes')
     db.run('DELETE FROM invoice_items')
     db.run('DELETE FROM invoices')
     db.run('DELETE FROM order_items')
@@ -111,6 +136,11 @@ export function restoreBackupPayload(db: AppDatabase, payload: BackupPayload): v
     insertRows(db, 'order_items', payload.tables.order_items)
     insertRows(db, 'invoices', payload.tables.invoices)
     insertRows(db, 'invoice_items', payload.tables.invoice_items)
+    insertRows(db, 'quotes', payload.tables.quotes)
+    insertRows(db, 'quote_items', payload.tables.quote_items)
+    insertRows(db, 'recurring_templates', payload.tables.recurring_templates)
+    insertRows(db, 'recurring_template_items', payload.tables.recurring_template_items)
+    insertRows(db, 'dunning_notices', payload.tables.dunning_notices)
     db.exec('PRAGMA foreign_keys = ON')
   })
   applyMigrations(db)

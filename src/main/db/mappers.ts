@@ -4,11 +4,17 @@ import type {
   CurrencyCode,
   Customer,
   DocumentLineItem,
+  DunningLevel,
+  DunningNotice,
   Invoice,
   InvoiceDocumentType,
   InvoiceStatus,
   Order,
   OrderStatus,
+  Quote,
+  QuoteStatus,
+  RecurringInterval,
+  RecurringTemplate,
   VatMode
 } from '../../shared/types'
 
@@ -119,5 +125,79 @@ export function mapInvoice(row: Record<string, unknown>, items: DocumentLineItem
     items,
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? '')
+  }
+}
+
+export function mapQuote(row: Record<string, unknown>, items: DocumentLineItem[] = []): Quote {
+  return {
+    id: Number(row.id),
+    quoteNumber: String(row.quote_number ?? ''),
+    customerId: Number(row.customer_id),
+    customerName: String(row.customer_name ?? ''),
+    billingName: String(row.billing_name ?? ''),
+    billingStreet: String(row.billing_street ?? ''),
+    billingZip: String(row.billing_zip ?? ''),
+    billingCity: String(row.billing_city ?? ''),
+    billingCountry: String(row.billing_country ?? ''),
+    siteStreet: String(row.site_street ?? ''),
+    siteZip: String(row.site_zip ?? ''),
+    siteCity: String(row.site_city ?? ''),
+    siteNotes: String(row.site_notes ?? ''),
+    issueDate: String(row.issue_date ?? ''),
+    validUntil: String(row.valid_until ?? ''),
+    status: row.status as QuoteStatus,
+    currency: row.currency as CurrencyCode,
+    vatMode: row.vat_mode as VatMode,
+    subtotal: Number(row.subtotal ?? 0),
+    vatTotal: Number(row.vat_total ?? 0),
+    grandTotal: Number(row.grand_total ?? 0),
+    notes: String(row.notes ?? ''),
+    convertedOrderId: row.converted_order_id == null ? null : Number(row.converted_order_id),
+    convertedInvoiceId: row.converted_invoice_id == null ? null : Number(row.converted_invoice_id),
+    items,
+    createdAt: String(row.created_at ?? ''),
+    updatedAt: String(row.updated_at ?? '')
+  }
+}
+
+export function mapRecurringTemplate(
+  row: Record<string, unknown>,
+  items: DocumentLineItem[] = []
+): RecurringTemplate {
+  return {
+    id: Number(row.id),
+    title: String(row.title ?? ''),
+    customerId: Number(row.customer_id),
+    customerName: String(row.customer_name ?? ''),
+    siteStreet: String(row.site_street ?? ''),
+    siteZip: String(row.site_zip ?? ''),
+    siteCity: String(row.site_city ?? ''),
+    siteNotes: String(row.site_notes ?? ''),
+    interval: row.interval as RecurringInterval,
+    startDate: String(row.start_date ?? ''),
+    nextRunDate: String(row.next_run_date ?? ''),
+    endDate: String(row.end_date ?? ''),
+    active: Number(row.active ?? 0) === 1,
+    autoMarkOpen: Number(row.auto_mark_open ?? 0) === 1,
+    currency: row.currency as CurrencyCode,
+    notes: String(row.notes ?? ''),
+    items,
+    createdAt: String(row.created_at ?? ''),
+    updatedAt: String(row.updated_at ?? '')
+  }
+}
+
+export function mapDunningNotice(row: Record<string, unknown>): DunningNotice {
+  return {
+    id: Number(row.id),
+    invoiceId: Number(row.invoice_id),
+    invoiceNumber: String(row.invoice_number ?? ''),
+    level: Number(row.level) as DunningLevel,
+    noticeDate: String(row.notice_date ?? ''),
+    dueDate: String(row.due_date ?? ''),
+    feeAmount: Number(row.fee_amount ?? 0),
+    totalDue: Number(row.total_due ?? 0),
+    notes: String(row.notes ?? ''),
+    createdAt: String(row.created_at ?? '')
   }
 }

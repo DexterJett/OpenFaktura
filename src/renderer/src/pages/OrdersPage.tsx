@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { applyCustomerToOrder, emptyOrder } from '@shared/domain/documents'
 import { formatDateDe } from '@shared/domain/dates'
 import {
@@ -25,6 +25,7 @@ const STATUS_FILTERS: Array<{ id: OrderStatus | ''; label: string }> = [
 
 export function OrdersPage({ settings }: { settings: AppSettings }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [orders, setOrders] = useState<Order[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
@@ -51,7 +52,15 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
   }
 
   useEffect(() => {
-    void load().catch((err: unknown) => setError(errorMessage(err)))
+    const state = location.state as { notice?: string } | null
+    void load()
+      .then(() => {
+        if (state?.notice) {
+          setNotice(state.notice)
+          navigate(location.pathname, { replace: true, state: null })
+        }
+      })
+      .catch((err: unknown) => setError(errorMessage(err)))
   }, [])
 
   function startCreate(): void {

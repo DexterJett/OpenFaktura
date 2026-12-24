@@ -12,6 +12,9 @@ export type NumberRangeKey =
 export type OrderStatus = 'draft' | 'in_progress' | 'completed' | 'invoiced' | 'canceled'
 export type InvoiceStatus = 'draft' | 'open' | 'paid' | 'overdue' | 'canceled'
 export type InvoiceDocumentType = 'invoice' | 'partial_invoice' | 'credit_note'
+export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired'
+export type RecurringInterval = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly'
+export type DunningLevel = 1 | 2 | 3
 
 export interface VatRate {
   id: string
@@ -70,12 +73,24 @@ export interface VatSettings {
   rates: VatRate[]
 }
 
+export interface DunningLevelSettings {
+  graceDays: number
+  feeAmount: number
+}
+
+export interface DunningSettings {
+  level1: DunningLevelSettings
+  level2: DunningLevelSettings
+  level3: DunningLevelSettings
+}
+
 export interface AppSettings {
   company: CompanySettings
   bank: BankSettings
   vat: VatSettings
   numberRanges: Record<NumberRangeKey, NumberRange>
   features: FeatureToggles
+  dunning: DunningSettings
 }
 
 export interface Customer {
@@ -241,6 +256,148 @@ export interface OrderListQuery {
   status?: OrderStatus | ''
 }
 
+export interface Quote {
+  id: number
+  quoteNumber: string
+  customerId: number
+  customerName: string
+  billingName: string
+  billingStreet: string
+  billingZip: string
+  billingCity: string
+  billingCountry: string
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  issueDate: string
+  validUntil: string
+  status: QuoteStatus
+  currency: CurrencyCode
+  vatMode: VatMode
+  subtotal: number
+  vatTotal: number
+  grandTotal: number
+  notes: string
+  convertedOrderId: number | null
+  convertedInvoiceId: number | null
+  items: DocumentLineItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface QuoteInput {
+  customerId: number
+  billingName: string
+  billingStreet: string
+  billingZip: string
+  billingCity: string
+  billingCountry: string
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  issueDate: string
+  validUntil: string
+  status: QuoteStatus
+  currency: CurrencyCode
+  notes: string
+  items: DocumentLineItemInput[]
+}
+
+export interface QuoteListQuery {
+  query?: string
+  status?: QuoteStatus | ''
+}
+
+export interface RecurringTemplate {
+  id: number
+  title: string
+  customerId: number
+  customerName: string
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  interval: RecurringInterval
+  startDate: string
+  nextRunDate: string
+  endDate: string
+  active: boolean
+  autoMarkOpen: boolean
+  currency: CurrencyCode
+  notes: string
+  items: DocumentLineItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface RecurringTemplateInput {
+  title: string
+  customerId: number
+  siteStreet: string
+  siteZip: string
+  siteCity: string
+  siteNotes: string
+  interval: RecurringInterval
+  startDate: string
+  nextRunDate: string
+  endDate: string
+  active: boolean
+  autoMarkOpen: boolean
+  currency: CurrencyCode
+  notes: string
+  items: DocumentLineItemInput[]
+}
+
+export interface RecurringTemplateListQuery {
+  query?: string
+  active?: boolean | ''
+}
+
+export interface RecurringGenerateResult {
+  invoices: Invoice[]
+  generatedCount: number
+}
+
+export interface DunningNotice {
+  id: number
+  invoiceId: number
+  invoiceNumber: string
+  level: DunningLevel
+  noticeDate: string
+  dueDate: string
+  feeAmount: number
+  totalDue: number
+  notes: string
+  createdAt: string
+}
+
+export interface DunningNoticeInput {
+  invoiceId: number
+  feeAmount?: number
+  dueDate?: string
+  notes?: string
+  noticeDate?: string
+}
+
+export interface DunningCandidate {
+  invoiceId: number
+  invoiceNumber: string
+  customerId: number
+  customerName: string
+  billingName: string
+  issueDate: string
+  dueDate: string
+  daysOverdue: number
+  currentLevel: number
+  nextLevel: DunningLevel | null
+  lastNoticeDate: string
+  openAmount: number
+  currency: CurrencyCode
+  status: InvoiceStatus
+}
+
 export interface DashboardStats {
   customerCount: number
   catalogCount: number
@@ -251,6 +408,9 @@ export interface DashboardStats {
   paidRevenueCurrency: CurrencyCode
   enabledModuleCount: number
   enabledModules: string[]
+  quoteCount: number
+  dueRecurringCount: number
+  dunningNeededCount: number
 }
 
 export interface BackupPayload {
@@ -267,6 +427,11 @@ export interface BackupPayload {
     order_items: Array<Record<string, unknown>>
     invoices: Array<Record<string, unknown>>
     invoice_items: Array<Record<string, unknown>>
+    quotes: Array<Record<string, unknown>>
+    quote_items: Array<Record<string, unknown>>
+    recurring_templates: Array<Record<string, unknown>>
+    recurring_template_items: Array<Record<string, unknown>>
+    dunning_notices: Array<Record<string, unknown>>
     schema_migrations: Array<Record<string, unknown>>
   }
 }
@@ -355,6 +520,28 @@ export const INVOICE_DOCUMENT_TYPE_LABELS: Record<InvoiceDocumentType, string> =
   invoice: 'Rechnung',
   partial_invoice: 'Teilrechnung',
   credit_note: 'Gutschrift'
+}
+
+export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
+  draft: 'Entwurf',
+  sent: 'Versendet',
+  accepted: 'Angenommen',
+  rejected: 'Abgelehnt',
+  expired: 'Abgelaufen'
+}
+
+export const RECURRING_INTERVAL_LABELS: Record<RecurringInterval, string> = {
+  weekly: 'Wöchentlich',
+  biweekly: 'Zweiwöchentlich',
+  monthly: 'Monatlich',
+  quarterly: 'Vierteljährlich',
+  yearly: 'Jährlich'
+}
+
+export const DUNNING_LEVEL_LABELS: Record<DunningLevel, string> = {
+  1: 'Zahlungserinnerung',
+  2: '1. Mahnung',
+  3: '2. Mahnung'
 }
 
 export const DEFAULT_UNITS = ['Std.', 'Pauschale', 'm²', 'Stk.'] as const

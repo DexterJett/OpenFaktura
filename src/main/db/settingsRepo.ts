@@ -1,6 +1,26 @@
-import { DEFAULT_SETTINGS } from '../../shared/defaults'
-import type { AppSettings, FeatureToggles } from '../../shared/types'
+import { DEFAULT_DUNNING_SETTINGS, DEFAULT_SETTINGS } from '../../shared/defaults'
+import type { AppSettings, DunningLevelSettings, DunningSettings, FeatureToggles } from '../../shared/types'
 import type { AppDatabase } from './database'
+
+function mergeLevel(
+  fallback: DunningLevelSettings,
+  raw?: Partial<DunningLevelSettings>
+): DunningLevelSettings {
+  const graceDays = Number(raw?.graceDays)
+  const feeAmount = Number(raw?.feeAmount)
+  return {
+    graceDays: Number.isFinite(graceDays) && graceDays >= 0 ? graceDays : fallback.graceDays,
+    feeAmount: Number.isFinite(feeAmount) && feeAmount >= 0 ? feeAmount : fallback.feeAmount
+  }
+}
+
+function mergeDunning(raw?: Partial<DunningSettings>): DunningSettings {
+  return {
+    level1: mergeLevel(DEFAULT_DUNNING_SETTINGS.level1, raw?.level1),
+    level2: mergeLevel(DEFAULT_DUNNING_SETTINGS.level2, raw?.level2),
+    level3: mergeLevel(DEFAULT_DUNNING_SETTINGS.level3, raw?.level3)
+  }
+}
 
 function mergeSettings(raw: Partial<AppSettings> | null | undefined): AppSettings {
   return {
@@ -15,7 +35,8 @@ function mergeSettings(raw: Partial<AppSettings> | null | undefined): AppSetting
       ...DEFAULT_SETTINGS.numberRanges,
       ...raw?.numberRanges
     },
-    features: { ...DEFAULT_SETTINGS.features, ...raw?.features }
+    features: { ...DEFAULT_SETTINGS.features, ...raw?.features },
+    dunning: mergeDunning(raw?.dunning)
   }
 }
 
