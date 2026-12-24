@@ -6,10 +6,15 @@ import type {
   CatalogItemInput,
   CatalogItemType,
   CustomerInput,
+  DunningNoticeInput,
   InvoiceInput,
   InvoiceListQuery,
   OrderInput,
-  OrderListQuery
+  OrderListQuery,
+  QuoteInput,
+  QuoteListQuery,
+  RecurringTemplateInput,
+  RecurringTemplateListQuery
 } from '../shared/types'
 
 const api: OpenFakturaApi = {
@@ -57,6 +62,35 @@ const api: OpenFakturaApi = {
     createCreditNote: (id: number) => ipcRenderer.invoke(IpcChannels.invoicesCreateCreditNote, id),
     exportPdf: (id: number) => ipcRenderer.invoke(IpcChannels.invoicesExportPdf, id),
     qrBillStatus: () => ipcRenderer.invoke(IpcChannels.invoicesQrBillStatus)
+  },
+  quotes: {
+    list: (query?: QuoteListQuery) => ipcRenderer.invoke(IpcChannels.quotesList, query),
+    get: (id: number) => ipcRenderer.invoke(IpcChannels.quotesGet, id),
+    create: (input: QuoteInput) => ipcRenderer.invoke(IpcChannels.quotesCreate, input),
+    update: (id: number, input: QuoteInput) => ipcRenderer.invoke(IpcChannels.quotesUpdate, id, input),
+    delete: (id: number) => ipcRenderer.invoke(IpcChannels.quotesDelete, id),
+    convertToOrder: (id: number) => ipcRenderer.invoke(IpcChannels.quotesConvertToOrder, id),
+    convertToInvoice: (id: number) => ipcRenderer.invoke(IpcChannels.quotesConvertToInvoice, id),
+    exportPdf: (id: number) => ipcRenderer.invoke(IpcChannels.quotesExportPdf, id)
+  },
+  recurring: {
+    list: (query?: RecurringTemplateListQuery) => ipcRenderer.invoke(IpcChannels.recurringList, query),
+    get: (id: number) => ipcRenderer.invoke(IpcChannels.recurringGet, id),
+    create: (input: RecurringTemplateInput) => ipcRenderer.invoke(IpcChannels.recurringCreate, input),
+    update: (id: number, input: RecurringTemplateInput) =>
+      ipcRenderer.invoke(IpcChannels.recurringUpdate, id, input),
+    delete: (id: number) => ipcRenderer.invoke(IpcChannels.recurringDelete, id),
+    setActive: (id: number, active: boolean) => ipcRenderer.invoke(IpcChannels.recurringSetActive, id, active),
+    generateOne: (id: number) => ipcRenderer.invoke(IpcChannels.recurringGenerateOne, id),
+    generateDue: () => ipcRenderer.invoke(IpcChannels.recurringGenerateDue),
+    dueCount: () => ipcRenderer.invoke(IpcChannels.recurringDueCount)
+  },
+  dunning: {
+    candidates: () => ipcRenderer.invoke(IpcChannels.dunningCandidates),
+    history: (invoiceId?: number) => ipcRenderer.invoke(IpcChannels.dunningHistory, invoiceId),
+    preview: (invoiceId: number) => ipcRenderer.invoke(IpcChannels.dunningPreview, invoiceId),
+    create: (input: DunningNoticeInput) => ipcRenderer.invoke(IpcChannels.dunningCreate, input),
+    exportPdf: (noticeId: number) => ipcRenderer.invoke(IpcChannels.dunningExportPdf, noticeId)
   },
   dashboard: {
     stats: () => ipcRenderer.invoke(IpcChannels.dashboardStats)

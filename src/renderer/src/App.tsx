@@ -7,9 +7,12 @@ import { errorMessage } from './lib/errors'
 import { CatalogPage } from './pages/CatalogPage'
 import { CustomersPage } from './pages/CustomersPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { DunningPage } from './pages/DunningPage'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { QuotesPage } from './pages/QuotesPage'
+import { RecurringPage } from './pages/RecurringPage'
 import { SettingsPage } from './pages/SettingsPage'
 
 export default function App() {
@@ -51,13 +54,7 @@ export default function App() {
         />
         <Route
           path="angebote"
-          element={
-            settings.features.quotes ? (
-              <PlaceholderPage title="Angebote" text="Offerten erstellen, versenden und in Aufträge überführen." />
-            ) : (
-              <Navigate to="/" replace />
-            )
-          }
+          element={settings.features.quotes ? <QuotesPage settings={settings} /> : <Navigate to="/" replace />}
         />
         <Route path="auftraege" element={<OrdersPage settings={settings} />} />
         <Route path="rechnungen" element={<InvoicesPage settings={settings} />} />
@@ -75,7 +72,7 @@ export default function App() {
           path="wiederkehrend"
           element={
             settings.features.recurring_invoices ? (
-              <PlaceholderPage title="Wiederkehrende Rechnungen" text="Regelmässige Rechnungen für laufende Aufträge." />
+              <RecurringPage settings={settings} />
             ) : (
               <Navigate to="/" replace />
             )
@@ -83,13 +80,7 @@ export default function App() {
         />
         <Route
           path="mahnwesen"
-          element={
-            settings.features.dunning ? (
-              <PlaceholderPage title="Mahnwesen" text="Zahlungserinnerungen und Mahnstufen." />
-            ) : (
-              <Navigate to="/" replace />
-            )
-          }
+          element={settings.features.dunning ? <DunningPage settings={settings} /> : <Navigate to="/" replace />}
         />
         <Route
           path="zeiterfassung"

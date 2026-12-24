@@ -4,7 +4,7 @@ OpenFaktura ist eine schlanke, lokale Desktop-Anwendung für Angebote, Aufträge
 
 Die Oberfläche ist auf Deutsch. Firmendaten, MWST, Nummernkreise und optionale Module lassen sich in den Einstellungen anpassen.
 
-**English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. This repository currently contains the foundation plus orders, invoices, PDF export, and optional Swiss/Liechtenstein QR-bills.
+**English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. This repository currently contains the foundation plus quotes, orders, invoices, recurring invoices, dunning, PDF export, and optional Swiss/Liechtenstein QR-bills.
 
 ## Voraussetzungen
 
@@ -36,13 +36,16 @@ npm run dist:win
 
 ## Was in diesem Stand funktioniert
 
-- Übersicht mit Live-Zählern für Kunden, Aufträge, offene und überfällige Rechnungen sowie bezahlten Umsatz
+- Übersicht mit Live-Zählern für Kunden, Angebote, Aufträge, offene und überfällige Rechnungen, fällige Vorlagen und Mahnbedarf
 - Kundenstamm mit Rechnungs- und Objektadresse
 - Leistungs- und Produktkatalog
+- Angebote / Offerten mit PDF-Export und 1-Klick-Umwandlung in Auftrag oder Rechnung
 - Aufträge mit 1-Klick-Umwandlung in eine Rechnung und optionaler Teilrechnung
 - Rechnungen, Teilrechnungen und Gutschriften inkl. Statusführung
+- Wiederkehrende Rechnungen für laufende Verträge inkl. Sammelabrechnung fälliger Vorlagen
+- Mahnwesen mit Zahlungserinnerung, 1. und 2. Mahnung sowie PDF, optional mit QR-Zahlteil
 - PDF-Export, optional mit Swiss/Liechtenstein QR-Zahlteil
-- Einstellungen für Firma, Bank, MWST, Nummernkreise, Module und Backup
+- Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module und Backup
 - Platzhalter für die nächsten Fachmodule
 
 ## Datenbankwahl

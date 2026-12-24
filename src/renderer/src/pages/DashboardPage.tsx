@@ -18,6 +18,9 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
 
   const cards = [
     { label: 'Kunden', value: stats?.customerCount ?? '–', to: '/kunden' },
+    ...(settings.features.quotes
+      ? [{ label: 'Angebote', value: stats?.quoteCount ?? '–', to: '/angebote' }]
+      : []),
     { label: 'Aufträge', value: stats?.orderCount ?? '–', to: '/auftraege' },
     { label: 'Offene Rechnungen', value: stats?.openInvoiceCount ?? '–', to: '/rechnungen' },
     { label: 'Überfällige Rechnungen', value: stats?.overdueInvoiceCount ?? '–', to: '/rechnungen' },
@@ -26,7 +29,13 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
       value: stats ? formatMoney(stats.paidRevenue, stats.paidRevenueCurrency) : '–',
       to: '/rechnungen'
     },
-    { label: 'Katalog-Einträge', value: stats?.catalogCount ?? '–', to: '/katalog' }
+    { label: 'Katalog-Einträge', value: stats?.catalogCount ?? '–', to: '/katalog' },
+    ...(settings.features.recurring_invoices
+      ? [{ label: 'Fällige Vorlagen', value: stats?.dueRecurringCount ?? '–', to: '/wiederkehrend' }]
+      : []),
+    ...(settings.features.dunning
+      ? [{ label: 'Mahnungen fällig', value: stats?.dunningNeededCount ?? '–', to: '/mahnwesen' }]
+      : [])
   ]
 
   return (
@@ -36,6 +45,24 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
         subtitle="Aktueller Stand von Kunden, Aufträgen, offenen und überfälligen Rechnungen sowie bezahltem Umsatz."
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
+      {settings.features.recurring_invoices && (stats?.dueRecurringCount ?? 0) > 0 ? (
+        <Banner tone="info">
+          {stats?.dueRecurringCount} wiederkehrende Vorlage
+          {(stats?.dueRecurringCount ?? 0) === 1 ? ' ist' : 'n sind'} fällig.{' '}
+          <Link className="underline" to="/wiederkehrend">
+            Jetzt abrechnen
+          </Link>
+        </Banner>
+      ) : null}
+      {settings.features.dunning && (stats?.dunningNeededCount ?? 0) > 0 ? (
+        <Banner tone="info">
+          {stats?.dunningNeededCount} überfällige Rechnung
+          {(stats?.dunningNeededCount ?? 0) === 1 ? '' : 'en'} brauchen eine Mahnung.{' '}
+          <Link className="underline" to="/mahnwesen">
+            Zum Mahnwesen
+          </Link>
+        </Banner>
+      ) : null}
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map((card) => (
           <Link key={card.label} to={card.to}>
@@ -53,6 +80,11 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
             <Link className="rounded-xl bg-accent px-3 py-2 text-sm text-white" to="/kunden">
               Kunde anlegen
             </Link>
+            {settings.features.quotes ? (
+              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/angebote">
+                Angebot erstellen
+              </Link>
+            ) : null}
             <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/auftraege">
               Auftrag erfassen
             </Link>

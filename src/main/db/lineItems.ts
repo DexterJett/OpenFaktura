@@ -39,8 +39,8 @@ export function normalizeLineItems(items: DocumentLineItemInput[]): DocumentLine
 
 export function replaceLineItems(
   db: AppDatabase,
-  table: 'order_items' | 'invoice_items',
-  parentColumn: 'order_id' | 'invoice_id',
+  table: 'order_items' | 'invoice_items' | 'quote_items' | 'recurring_template_items',
+  parentColumn: 'order_id' | 'invoice_id' | 'quote_id' | 'template_id',
   parentId: number,
   items: DocumentLineItemInput[]
 ): void {

@@ -7,6 +7,8 @@ import type {
   DocumentLineItemInput,
   InvoiceInput,
   OrderInput,
+  QuoteInput,
+  RecurringTemplateInput,
   VatMode
 } from '../types'
 import { addDaysIso, todayIsoDate } from './dates'
@@ -130,6 +132,82 @@ export function applyCustomerToInvoice(invoice: InvoiceInput, customer: Customer
     billingZip: customer.billingZip,
     billingCity: customer.billingCity,
     billingCountry: customer.billingCountry || invoice.billingCountry,
+    siteStreet: customer.siteStreet,
+    siteZip: customer.siteZip,
+    siteCity: customer.siteCity,
+    siteNotes: customer.siteNotes
+  }
+}
+
+export function emptyQuote(settings: AppSettings, customer?: Customer | null): QuoteInput {
+  const issueDate = todayIsoDate()
+  return {
+    customerId: customer?.id ?? 0,
+    billingName: customer?.companyName ?? '',
+    billingStreet: customer?.billingStreet ?? '',
+    billingZip: customer?.billingZip ?? '',
+    billingCity: customer?.billingCity ?? '',
+    billingCountry: customer?.billingCountry || settings.company.country || 'LI',
+    siteStreet: customer?.siteStreet ?? '',
+    siteZip: customer?.siteZip ?? '',
+    siteCity: customer?.siteCity ?? '',
+    siteNotes: customer?.siteNotes ?? '',
+    issueDate,
+    validUntil: addDaysIso(issueDate, 30),
+    status: 'draft',
+    currency: settings.bank.defaultCurrency,
+    notes: '',
+    items: []
+  }
+}
+
+export function applyCustomerToQuote(quote: QuoteInput, customer: Customer): QuoteInput {
+  return {
+    ...quote,
+    customerId: customer.id,
+    billingName: customer.companyName,
+    billingStreet: customer.billingStreet,
+    billingZip: customer.billingZip,
+    billingCity: customer.billingCity,
+    billingCountry: customer.billingCountry || quote.billingCountry,
+    siteStreet: customer.siteStreet,
+    siteZip: customer.siteZip,
+    siteCity: customer.siteCity,
+    siteNotes: customer.siteNotes
+  }
+}
+
+export function emptyRecurringTemplate(
+  settings: AppSettings,
+  customer?: Customer | null
+): RecurringTemplateInput {
+  const startDate = todayIsoDate()
+  return {
+    title: '',
+    customerId: customer?.id ?? 0,
+    siteStreet: customer?.siteStreet ?? '',
+    siteZip: customer?.siteZip ?? '',
+    siteCity: customer?.siteCity ?? '',
+    siteNotes: customer?.siteNotes ?? '',
+    interval: 'monthly',
+    startDate,
+    nextRunDate: startDate,
+    endDate: '',
+    active: true,
+    autoMarkOpen: true,
+    currency: settings.bank.defaultCurrency,
+    notes: '',
+    items: []
+  }
+}
+
+export function applyCustomerToRecurring(
+  template: RecurringTemplateInput,
+  customer: Customer
+): RecurringTemplateInput {
+  return {
+    ...template,
+    customerId: customer.id,
     siteStreet: customer.siteStreet,
     siteZip: customer.siteZip,
     siteCity: customer.siteCity,

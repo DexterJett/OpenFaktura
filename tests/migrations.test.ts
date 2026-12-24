@@ -20,19 +20,28 @@ describe('database migrations', () => {
         'orders',
         'order_items',
         'invoices',
-        'invoice_items'
+        'invoice_items',
+        'quotes',
+        'quote_items',
+        'recurring_templates',
+        'recurring_template_items',
+        'dunning_notices'
       ])
     )
-    expect(db.schemaVersion()).toBe(2)
+    expect(db.schemaVersion()).toBe(3)
     expect(listAppliedMigrations(db)).toEqual([
       { version: 1, name: 'initial_schema' },
-      { version: 2, name: 'orders_and_invoices' }
+      { version: 2, name: 'orders_and_invoices' },
+      { version: 3, name: 'quotes_recurring_dunning' }
     ])
 
     const settings = getSettings(db)
     expect(settings.bank.defaultCurrency).toBe(DEFAULT_SETTINGS.bank.defaultCurrency)
     expect(settings.vat.rates.map((rate) => rate.rate)).toEqual([8.1, 2.6, 3.8, 0])
     expect(settings.features.qr_bill).toBe(true)
+    expect(settings.dunning.level1.feeAmount).toBe(0)
+    expect(settings.dunning.level2.feeAmount).toBe(20)
+    expect(settings.dunning.level3.graceDays).toBe(10)
     db.close()
   })
 
@@ -40,7 +49,7 @@ describe('database migrations', () => {
     const db = await createTestDb()
     const { applyMigrations } = await import('../src/main/db/migrations')
     applyMigrations(db)
-    expect(listAppliedMigrations(db)).toHaveLength(2)
+    expect(listAppliedMigrations(db)).toHaveLength(3)
     db.close()
   })
 })

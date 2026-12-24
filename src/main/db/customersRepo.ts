@@ -188,8 +188,18 @@ export function deleteCustomer(db: AppDatabase, id: number): void {
   }
   const orders = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM orders WHERE customer_id = ?', [id])
   const invoices = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM invoices WHERE customer_id = ?', [id])
-  if (Number(orders?.count ?? 0) > 0 || Number(invoices?.count ?? 0) > 0) {
-    throw new Error('Kunde kann nicht gelöscht werden, weil Aufträge oder Rechnungen vorhanden sind.')
+  const quotes = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM quotes WHERE customer_id = ?', [id])
+  const recurring = db.get<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM recurring_templates WHERE customer_id = ?',
+    [id]
+  )
+  if (
+    Number(orders?.count ?? 0) > 0 ||
+    Number(invoices?.count ?? 0) > 0 ||
+    Number(quotes?.count ?? 0) > 0 ||
+    Number(recurring?.count ?? 0) > 0
+  ) {
+    throw new Error('Kunde kann nicht gelöscht werden, weil Belege oder Vorlagen vorhanden sind.')
   }
   db.run('DELETE FROM customers WHERE id = ?', [id])
   db.persist()

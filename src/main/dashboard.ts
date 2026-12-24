@@ -2,8 +2,11 @@ import { FEATURE_LABELS, type DashboardStats } from '../shared/types'
 import type { AppDatabase } from './db/database'
 import { countCatalogItems } from './db/catalogRepo'
 import { countCustomers } from './db/customersRepo'
+import { countDunningNeeded } from './db/dunningRepo'
 import { countOpenInvoices, countOverdueInvoices, sumPaidRevenue } from './db/invoicesRepo'
 import { countOrders } from './db/ordersRepo'
+import { countQuotes } from './db/quotesRepo'
+import { countDueRecurringTemplates } from './db/recurringRepo'
 import { countEnabledModules, getSettings } from './db/settingsRepo'
 
 export function getDashboardStats(db: AppDatabase): DashboardStats {
@@ -18,6 +21,9 @@ export function getDashboardStats(db: AppDatabase): DashboardStats {
     paidRevenue: sumPaidRevenue(db),
     paidRevenueCurrency: settings.bank.defaultCurrency,
     enabledModuleCount: enabled.count,
-    enabledModules: enabled.labels.map((key) => FEATURE_LABELS[key as keyof typeof FEATURE_LABELS] ?? key)
+    enabledModules: enabled.labels.map((key) => FEATURE_LABELS[key as keyof typeof FEATURE_LABELS] ?? key),
+    quoteCount: settings.features.quotes ? countQuotes(db) : 0,
+    dueRecurringCount: settings.features.recurring_invoices ? countDueRecurringTemplates(db) : 0,
+    dunningNeededCount: settings.features.dunning ? countDunningNeeded(db) : 0
   }
 }
