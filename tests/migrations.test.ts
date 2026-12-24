@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS } from '../src/shared/defaults'
+import { listAppliedMigrations } from '../src/main/db/migrations'
+import { getSettings } from '../src/main/db/settingsRepo'
+import { createTestDb } from './helpers'
+
+describe('database migrations', () => {
+  it('applies the initial schema and default settings', async () => {
+    const db = await createTestDb()
+    const tables = db
+      .all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .map((row) => row.name)
+
+    expect(tables).toEqual(
+      expect.arrayContaining(['schema_migrations', 'settings', 'customers', 'catalog_items'])
+    )
+    expect(db.schemaVersion()).toBe(1)
+    expect(listAppliedMigrations(db)).toEqual([{ version: 1, name: 'initial_schema' }])
+
+    const settings = getSettings(db)
+    expect(settings.bank.defaultCurrency).toBe(DEFAULT_SETTINGS.bank.defaultCurrency)
+    expect(settings.vat.rates.map((rate) => rate.rate)).toEqual([8.1, 2.6, 3.8, 0])
+    expect(settings.features.qr_bill).toBe(true)
+    db.close()
+  })
+
+  it('is idempotent when migrations run again', async () => {
+    const db = await createTestDb()
+    const { applyMigrations } = await import('../src/main/db/migrations')
+    applyMigrations(db)
+    expect(listAppliedMigrations(db)).toHaveLength(1)
+    db.close()
+  })
+})
