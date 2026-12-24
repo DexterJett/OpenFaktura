@@ -7,6 +7,8 @@ import { errorMessage } from './lib/errors'
 import { CatalogPage } from './pages/CatalogPage'
 import { CustomersPage } from './pages/CustomersPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { InvoicesPage } from './pages/InvoicesPage'
+import { OrdersPage } from './pages/OrdersPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { SettingsPage } from './pages/SettingsPage'
 
@@ -57,19 +59,13 @@ export default function App() {
             )
           }
         />
-        <Route
-          path="auftraege"
-          element={<PlaceholderPage title="Aufträge" text="Aufträge aus Angeboten oder direkt erfassen." />}
-        />
-        <Route
-          path="rechnungen"
-          element={<PlaceholderPage title="Rechnungen" text="Rechnungen stellen, PDF erzeugen und Zahlungen verfolgen." />}
-        />
+        <Route path="auftraege" element={<OrdersPage settings={settings} />} />
+        <Route path="rechnungen" element={<InvoicesPage settings={settings} />} />
         <Route
           path="gutschriften"
           element={
             settings.features.partial_and_credit_notes ? (
-              <PlaceholderPage title="Gutschriften" text="Teilrechnungen, Akonto und Gutschriften." />
+              <InvoicesPage settings={settings} documentType="credit_note" />
             ) : (
               <Navigate to="/" replace />
             )

@@ -9,6 +9,9 @@ files:
 asar: true
 asarUnpack:
   - node_modules/sql.js/dist/**
+  - node_modules/pdfkit/**
+  - node_modules/swissqrbill/**
+  - node_modules/svg-engine/**
 npmRebuild: false
 nodeGypRebuild: false
 win:

@@ -3,7 +3,18 @@ import type { BackupPayload } from '../shared/types'
 import type { AppDatabase } from './db/database'
 import { applyMigrations, CURRENT_SCHEMA_VERSION } from './db/migrations'
 
-const TABLE_NAMES = ['settings', 'customers', 'catalog_items', 'schema_migrations'] as const
+const TABLE_NAMES = [
+  'settings',
+  'customers',
+  'catalog_items',
+  'orders',
+  'order_items',
+  'invoices',
+  'invoice_items',
+  'schema_migrations'
+] as const
+
+const OPTIONAL_TABLES = ['orders', 'order_items', 'invoices', 'invoice_items'] as const
 
 function dumpTable(db: AppDatabase, table: (typeof TABLE_NAMES)[number]): Array<Record<string, unknown>> {
   return db.all<Record<string, unknown>>(`SELECT * FROM ${table}`)
@@ -20,6 +31,10 @@ export function createBackupPayload(db: AppDatabase, appVersion: string): Backup
       settings: dumpTable(db, 'settings'),
       customers: dumpTable(db, 'customers'),
       catalog_items: dumpTable(db, 'catalog_items'),
+      orders: dumpTable(db, 'orders'),
+      order_items: dumpTable(db, 'order_items'),
+      invoices: dumpTable(db, 'invoices'),
+      invoice_items: dumpTable(db, 'invoice_items'),
       schema_migrations: dumpTable(db, 'schema_migrations')
     }
   }
@@ -37,6 +52,11 @@ export function parseBackupPayload(raw: string): BackupPayload {
     throw new Error('Die Datei ist kein gültiges OpenFaktura-Backup.')
   }
   for (const table of TABLE_NAMES) {
+    if (OPTIONAL_TABLES.includes(table as (typeof OPTIONAL_TABLES)[number])) {
+      if (parsed.tables[table] == null) {
+        parsed.tables[table] = []
+      }
+    }
     if (!Array.isArray(parsed.tables[table])) {
       throw new Error(`Im Backup fehlt die Tabelle ${table}.`)
     }
@@ -74,6 +94,11 @@ function insertRows(
 
 export function restoreBackupPayload(db: AppDatabase, payload: BackupPayload): void {
   db.transaction(() => {
+    db.exec('PRAGMA foreign_keys = OFF')
+    db.run('DELETE FROM invoice_items')
+    db.run('DELETE FROM invoices')
+    db.run('DELETE FROM order_items')
+    db.run('DELETE FROM orders')
     db.run('DELETE FROM catalog_items')
     db.run('DELETE FROM customers')
     db.run('DELETE FROM settings')
@@ -82,6 +107,11 @@ export function restoreBackupPayload(db: AppDatabase, payload: BackupPayload): v
     insertRows(db, 'settings', payload.tables.settings)
     insertRows(db, 'customers', payload.tables.customers)
     insertRows(db, 'catalog_items', payload.tables.catalog_items)
+    insertRows(db, 'orders', payload.tables.orders)
+    insertRows(db, 'order_items', payload.tables.order_items)
+    insertRows(db, 'invoices', payload.tables.invoices)
+    insertRows(db, 'invoice_items', payload.tables.invoice_items)
+    db.exec('PRAGMA foreign_keys = ON')
   })
   applyMigrations(db)
 }

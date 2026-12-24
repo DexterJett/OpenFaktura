@@ -186,6 +186,11 @@ export function deleteCustomer(db: AppDatabase, id: number): void {
   if (!existing) {
     throw new Error('Kunde wurde nicht gefunden.')
   }
+  const orders = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM orders WHERE customer_id = ?', [id])
+  const invoices = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM invoices WHERE customer_id = ?', [id])
+  if (Number(orders?.count ?? 0) > 0 || Number(invoices?.count ?? 0) > 0) {
+    throw new Error('Kunde kann nicht gelöscht werden, weil Aufträge oder Rechnungen vorhanden sind.')
+  }
   db.run('DELETE FROM customers WHERE id = ?', [id])
   db.persist()
 }

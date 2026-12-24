@@ -27,6 +27,7 @@ export class AppDatabase {
     }
 
     const appDb = new AppDatabase(SQL, db, filePath)
+    appDb.exec('PRAGMA foreign_keys = ON')
     applyMigrations(appDb)
     appDb.persist()
     return appDb
@@ -68,18 +69,25 @@ export class AppDatabase {
   }
 
   transaction<T>(fn: () => T): T {
-    this.run('BEGIN')
+    const nested = this.transactionDepth > 0
+    const savepoint = `sp_${this.transactionDepth}`
+    this.run(nested ? `SAVEPOINT ${savepoint}` : 'BEGIN')
     this.transactionDepth += 1
     try {
       const result = fn()
-      this.run('COMMIT')
+      this.run(nested ? `RELEASE SAVEPOINT ${savepoint}` : 'COMMIT')
       this.transactionDepth -= 1
       this.persist()
       return result
     } catch (error) {
       this.transactionDepth = Math.max(0, this.transactionDepth - 1)
       try {
-        this.run('ROLLBACK')
+        if (nested) {
+          this.run(`ROLLBACK TO SAVEPOINT ${savepoint}`)
+          this.run(`RELEASE SAVEPOINT ${savepoint}`)
+        } else {
+          this.run('ROLLBACK')
+        }
       } catch {
         // The transaction may already be closed if COMMIT succeeded and persist failed.
       }
@@ -102,6 +110,7 @@ export class AppDatabase {
   replaceFromExport(bytes: Uint8Array): void {
     this.db.close()
     this.db = new this.SQL.Database(bytes)
+    this.exec('PRAGMA foreign_keys = ON')
     applyMigrations(this)
     this.persist()
   }
