@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { Briefcase, FileOutput, Plus, Save } from 'lucide-react'
 import { applyCustomerToOrder, emptyOrder } from '@shared/domain/documents'
 import { formatDateDe } from '@shared/domain/dates'
 import {
@@ -12,7 +13,10 @@ import {
   type OrderStatus
 } from '@shared/types'
 import { LineItemsEditor } from '../components/LineItemsEditor'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { triggerCelebration } from '../components/CelebrationEffect'
+import { StatusBadge } from '../components/StatusBadge'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 const STATUS_FILTERS: Array<{ id: OrderStatus | ''; label: string }> = [
@@ -34,7 +38,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
   const [selectedId, setSelectedId] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<OrderInput>(emptyOrder())
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
 
   const selected = useMemo(() => orders.find((order) => order.id === selectedId) ?? null, [orders, selectedId])
@@ -56,7 +60,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
     void load()
       .then(() => {
         if (state?.notice) {
-          setNotice(state.notice)
+          toast.success(state.notice)
           navigate(location.pathname, { replace: true, state: null })
         }
       })
@@ -66,7 +70,6 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
   function startCreate(): void {
     setSelectedId('new')
     setForm(emptyOrder())
-    setNotice('')
     setError('')
   }
 
@@ -94,7 +97,6 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
         vatRate: item.vatRate
       }))
     })
-    setNotice('')
     setError('')
   }
 
@@ -114,11 +116,11 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.orders.create(form)
         startEdit(created)
-        setNotice(`Auftrag ${created.orderNumber} wurde angelegt.`)
+        toast.success(`Auftrag ${created.orderNumber} wurde angelegt.`)
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.orders.update(selectedId, form)
         startEdit(updated)
-        setNotice('Auftrag wurde gespeichert.')
+        toast.success('Auftrag wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -136,7 +138,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
       await window.openfaktura.orders.delete(selectedId)
       setSelectedId(null)
       setForm(emptyOrder())
-      setNotice('Auftrag wurde gelöscht.')
+      toast.success('Auftrag wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -150,6 +152,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
     try {
       const invoice = await window.openfaktura.orders.convertToInvoice(selectedId)
       await load()
+      triggerCelebration('sparkle')
       navigate('/rechnungen', {
         state: {
           invoiceId: invoice.id,
@@ -183,10 +186,14 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
       <PageHeader
         title="Aufträge"
         subtitle="Einsätze erfassen, Objektadresse übernehmen und mit einem Klick in eine Rechnung umwandeln."
-        actions={<Button onClick={startCreate}>Neuer Auftrag</Button>}
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" strokeWidth={1.8} />
+            Neuer Auftrag
+          </Button>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
@@ -220,31 +227,42 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
           </div>
           <div className="mt-4 space-y-2">
             {orders.length === 0 ? (
-              <EmptyState title="Keine Aufträge" text="Legen Sie den ersten Auftrag an oder passen Sie Suche und Filter an." />
+              <EmptyState
+                icon={<Briefcase className="h-5 w-5" strokeWidth={1.8} />}
+                title="Keine Aufträge"
+                text="Legen Sie den ersten Auftrag an oder passen Sie Suche und Filter an."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neuer Auftrag
+                  </Button>
+                }
+              />
             ) : (
               orders.map((order) => (
-                <button
-                  key={order.id}
-                  className={`w-full rounded-xl border px-3 py-3 text-left transition ${
-                    selected?.id === order.id ? 'border-accent bg-accent/5' : 'border-line bg-white hover:bg-paper'
-                  }`}
-                  onClick={() => startEdit(order)}
-                >
+                <ListRow key={order.id} selected={selected?.id === order.id} onClick={() => startEdit(order)}>
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">{order.title}</p>
                     <span className="text-xs text-muted">{order.orderNumber}</span>
                   </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {order.customerName} · {ORDER_STATUS_LABELS[order.status]} · {formatDateDe(order.orderDate)}
-                  </p>
-                </button>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <StatusBadge status={order.status} label={ORDER_STATUS_LABELS[order.status]} />
+                    <p className="text-sm text-muted">
+                      {order.customerName} · {formatDateDe(order.orderDate)}
+                    </p>
+                  </div>
+                </ListRow>
               ))
             )}
           </div>
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Kein Auftrag ausgewählt" text="Wählen Sie links einen Auftrag oder legen Sie einen neuen an." />
+            <EmptyState
+              icon={<Briefcase className="h-5 w-5" strokeWidth={1.8} />}
+              title="Kein Auftrag ausgewählt"
+              text="Wählen Sie links einen Auftrag oder legen Sie einen neuen an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -254,9 +272,10 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
               }}
             >
               {selected ? (
-                <p className="text-sm text-muted">
-                  {selected.orderNumber} · {ORDER_STATUS_LABELS[selected.status]}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  <span>{selected.orderNumber}</span>
+                  <StatusBadge status={selected.status} label={ORDER_STATUS_LABELS[selected.status]} />
+                </div>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Kunde">
@@ -377,11 +396,13 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
               <div className="flex flex-wrap gap-2">
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
+                    <Save className="h-4 w-4" strokeWidth={1.8} />
                     Speichern
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && selected?.status !== 'invoiced' && selected?.status !== 'canceled' ? (
                   <Button type="button" variant="secondary" onClick={() => void convertToInvoice()}>
+                    <FileOutput className="h-4 w-4" strokeWidth={1.8} />
                     In Rechnung umwandeln
                   </Button>
                 ) : null}

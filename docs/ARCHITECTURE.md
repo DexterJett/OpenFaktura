@@ -53,7 +53,8 @@ Die Einstellungen schalten optionale Module frei. Die Seitenleiste und die Über
 | Foundation | Scaffolding, Einstellungen, Kunden, Katalog, Backup |
 | MVP Belege | Aufträge, Rechnungen, Teilrechnungen, Gutschriften, PDF, QR-Rechnung |
 | MVP Folgebelege | Angebote, wiederkehrende Rechnungen, Mahnwesen |
-| MVP Einsatz und Finanzen (dieser Stand) | Zeiterfassung, Arbeitsrapporte, Ausgaben, Einnahmen-Übersicht |
+| MVP Einsatz und Finanzen | Zeiterfassung, Arbeitsrapporte, Ausgaben, Einnahmen-Übersicht |
+| UI & UX Politur (dieser Stand) | Icons, Status-Badges, Hell/Dunkel, Toasts, Übergänge und optionale Feier-Effekte |
 
 ## Backup
 

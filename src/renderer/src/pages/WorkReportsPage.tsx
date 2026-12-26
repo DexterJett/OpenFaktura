@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ClipboardList, FileDown, Plus, Save } from 'lucide-react'
 import { formatDateDe } from '@shared/domain/dates'
 import { applyCustomerToWorkReport, emptyWorkReport, emptyWorkReportItem } from '@shared/domain/workReports'
 import {
@@ -13,7 +14,9 @@ import {
   type WorkReportStatus
 } from '@shared/types'
 import { QuantityInput } from '../components/QuantityInput'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { StatusBadge } from '../components/StatusBadge'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 export function WorkReportsPage({ settings }: { settings: AppSettings }) {
@@ -26,7 +29,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
   const [selectedId, setSelectedId] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<WorkReportInput>(emptyWorkReport())
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
 
   const selected = useMemo(() => reports.find((report) => report.id === selectedId) ?? null, [reports, selectedId])
@@ -55,7 +58,6 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
   function startCreate(): void {
     setSelectedId('new')
     setForm(emptyWorkReport(customers[0] ?? null))
-    setNotice('')
     setError('')
   }
 
@@ -87,7 +89,6 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
         unit: item.unit
       }))
     })
-    setNotice('')
     setError('')
   }
 
@@ -122,11 +123,11 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.workReports.create(form)
         startEdit(created)
-        setNotice(`${WORK_REPORT_KIND_LABELS[created.documentKind]} ${created.reportNumber} wurde angelegt.`)
+        toast.success(`${WORK_REPORT_KIND_LABELS[created.documentKind]} ${created.reportNumber} wurde angelegt.`)
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.workReports.update(selectedId, form)
         startEdit(updated)
-        setNotice('Rapport wurde gespeichert.')
+        toast.success('Rapport wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -144,7 +145,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
       await window.openfaktura.workReports.delete(selectedId)
       setSelectedId(null)
       setForm(emptyWorkReport())
-      setNotice('Rapport wurde gelöscht.')
+      toast.success('Rapport wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -158,7 +159,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
     try {
       const result = await window.openfaktura.workReports.exportPdf(selectedId)
       if (!result.canceled) {
-        setNotice('PDF wurde gespeichert.')
+        toast.success('PDF wurde gespeichert.')
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -173,7 +174,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
     try {
       const items = await window.openfaktura.workReports.importOrderItems(form.orderId)
       updateField('items', items)
-      setNotice('Auftragspositionen wurden übernommen.')
+      toast.success('Auftragspositionen wurden übernommen.')
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -187,7 +188,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
     try {
       const items = await window.openfaktura.workReports.importTimeEntries(form.orderId, form.customerId)
       updateField('items', items)
-      setNotice('Zeiteinträge wurden übernommen.')
+      toast.success('Zeiteinträge wurden übernommen.')
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -198,10 +199,14 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
       <PageHeader
         title="Arbeitsrapporte / Lieferscheine"
         subtitle="Reinigungsrapporte und Lieferungen erfassen, Positionen übernehmen und als PDF ausgeben."
-        actions={<Button onClick={startCreate}>Neuer Rapport</Button>}
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" strokeWidth={1.8} />
+            Neuer Rapport
+          </Button>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
@@ -253,32 +258,42 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
           </div>
           <div className="mt-4 space-y-2">
             {reports.length === 0 ? (
-              <EmptyState title="Keine Rapporte" text="Legen Sie den ersten Arbeitsrapport oder Lieferschein an." />
+              <EmptyState
+                icon={<ClipboardList className="h-5 w-5" strokeWidth={1.8} />}
+                title="Keine Rapporte"
+                text="Legen Sie den ersten Arbeitsrapport oder Lieferschein an."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neuer Rapport
+                  </Button>
+                }
+              />
             ) : (
               reports.map((report) => (
-                <button
-                  key={report.id}
-                  className={`w-full rounded-xl border px-3 py-3 text-left transition ${
-                    selected?.id === report.id ? 'border-accent bg-accent/5' : 'border-line bg-white hover:bg-paper'
-                  }`}
-                  onClick={() => startEdit(report)}
-                >
+                <ListRow key={report.id} selected={selected?.id === report.id} onClick={() => startEdit(report)}>
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">{report.title}</p>
                     <span className="text-xs text-muted">{report.reportNumber}</span>
                   </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {report.customerName} · {WORK_REPORT_KIND_LABELS[report.documentKind]} ·{' '}
-                    {WORK_REPORT_STATUS_LABELS[report.status]} · {formatDateDe(report.serviceDate)}
-                  </p>
-                </button>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <StatusBadge status={report.status} label={WORK_REPORT_STATUS_LABELS[report.status]} />
+                    <p className="text-sm text-muted">
+                      {report.customerName} · {WORK_REPORT_KIND_LABELS[report.documentKind]} · {formatDateDe(report.serviceDate)}
+                    </p>
+                  </div>
+                </ListRow>
               ))
             )}
           </div>
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Kein Rapport ausgewählt" text="Wählen Sie links einen Rapport oder legen Sie einen neuen an." />
+            <EmptyState
+              icon={<ClipboardList className="h-5 w-5" strokeWidth={1.8} />}
+              title="Kein Rapport ausgewählt"
+              text="Wählen Sie links einen Rapport oder legen Sie einen neuen an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -510,11 +525,13 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
               <div className="flex flex-wrap gap-2">
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
+                    <Save className="h-4 w-4" strokeWidth={1.8} />
                     Speichern
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' ? (
                   <Button type="button" variant="secondary" onClick={() => void exportPdf()}>
+                    <FileDown className="h-4 w-4" strokeWidth={1.8} />
                     PDF exportieren
                   </Button>
                 ) : null}

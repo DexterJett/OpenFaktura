@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Segoe UI", "Calibri", "Helvetica Neue", sans-serif;
   --color-ink: #1f2a2e;
@@ -10,6 +12,34 @@
   --color-accent: #2f6f6a;
   --color-accent-dark: #245854;
   --color-warn: #9a4d2e;
+  --color-sidebar: #efeae0;
+  --color-control: #ffffff;
+  --color-success: #2f7d57;
+  --color-amber: #b7791f;
+  --color-emerald: #2f7d57;
+  --color-rose: #b42318;
+  --color-slate: #64748b;
+  --shadow-card: 0 1px 2px rgb(31 42 46 / 0.04), 0 8px 24px rgb(31 42 46 / 0.04);
+}
+
+html.dark {
+  --color-ink: #ece7de;
+  --color-muted: #a7b0b4;
+  --color-paper: #171c1e;
+  --color-panel: #21282b;
+  --color-line: #3a4448;
+  --color-accent: #4aa39c;
+  --color-accent-dark: #6bb8b2;
+  --color-warn: #e08a6a;
+  --color-sidebar: #121719;
+  --color-control: #2a3236;
+  --color-success: #5dbe8a;
+  --color-amber: #e0b15a;
+  --color-emerald: #5dbe8a;
+  --color-rose: #f0a0a0;
+  --color-slate: #9aa6ad;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28), 0 10px 28px rgb(0 0 0 / 0.22);
+  color-scheme: dark;
 }
 
 html,
@@ -31,4 +61,85 @@ input,
 select,
 textarea {
   font: inherit;
+  color: inherit;
+}
+
+select,
+input,
+textarea {
+  color: var(--color-ink);
+}
+
+.page-enter {
+  animation: page-enter 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast-enter {
+  animation: toast-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.line-item-enter {
+  animation: line-item-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.total-pulse {
+  animation: total-pulse 420ms ease-out;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes line-item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes total-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(47 111 106 / 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(47 111 106 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .toast-enter,
+  .line-item-enter,
+  .total-pulse {
+    animation: none;
+  }
+}
+
+html[data-effects='off'] .page-enter,
+html[data-effects='off'] .toast-enter,
+html[data-effects='off'] .line-item-enter,
+html[data-effects='off'] .total-pulse {
+  animation: none;
 }

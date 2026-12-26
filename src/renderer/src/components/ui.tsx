@@ -20,9 +20,21 @@ export function PageHeader({
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Card({
+  children,
+  className = '',
+  hover = false
+}: {
+  children: ReactNode
+  className?: string
+  hover?: boolean
+}) {
   return (
-    <section className={`rounded-2xl border border-line bg-panel p-5 shadow-sm ${className}`}>
+    <section
+      className={`rounded-2xl border border-line bg-panel p-5 shadow-card ${
+        hover ? 'transition duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md' : ''
+      } ${className}`}
+    >
       {children}
     </section>
   )
@@ -35,14 +47,14 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost' }) {
   const styles = {
     primary: 'bg-accent text-white hover:bg-accent-dark',
-    secondary: 'border border-line bg-white text-ink hover:bg-paper',
+    secondary: 'border border-line bg-control text-ink hover:bg-paper',
     danger: 'bg-warn text-white hover:opacity-90',
     ghost: 'text-muted hover:bg-paper hover:text-ink'
   }[variant]
 
   return (
     <button
-      className={`inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${styles} ${className}`}
       {...props}
     />
   )
@@ -64,7 +76,7 @@ export function Field({
 }
 
 const controlClass =
-  'w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none ring-accent/30 focus:ring-2'
+  'w-full rounded-xl border border-line bg-control px-3 py-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-2'
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={controlClass} {...props} />
@@ -87,11 +99,59 @@ export function Banner({ tone, children }: { tone: 'error' | 'success' | 'info';
   return <div className={`mb-4 rounded-xl border px-3 py-2 text-sm ${styles}`}>{children}</div>
 }
 
-export function EmptyState({ title, text }: { title: string; text: string }) {
+export function EmptyState({
+  title,
+  text,
+  icon,
+  action
+}: {
+  title: string
+  text: string
+  icon?: ReactNode
+  action?: ReactNode
+}) {
   return (
     <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center">
+      {icon ? (
+        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+          {icon}
+        </div>
+      ) : null}
       <p className="font-medium text-ink">{title}</p>
       <p className="mt-1 text-sm text-muted">{text}</p>
+      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
+  )
+}
+
+export function ListRow({
+  selected,
+  onClick,
+  children
+}: {
+  selected?: boolean
+  onClick?: () => void
+  children: ReactNode
+}) {
+  const className = `w-full rounded-xl border px-3 py-3 text-left transition duration-150 ${
+    selected ? 'border-accent bg-accent/8 shadow-sm' : 'border-line bg-control hover:border-accent/30 hover:bg-paper'
+  }`
+
+  if (onClick) {
+    return (
+      <button type="button" className={className} onClick={onClick}>
+        {children}
+      </button>
+    )
+  }
+
+  return <div className={className}>{children}</div>
+}
+
+export function IconBadge({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-accent/10 text-accent">
+      {children}
+    </span>
   )
 }

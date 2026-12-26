@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FileDown } from 'lucide-react'
 import { formatMoney } from '@shared/domain/money'
 import {
   REVENUE_PERIOD_LABELS,
@@ -6,7 +7,9 @@ import {
   type RevenueOverview,
   type RevenuePeriodPreset
 } from '@shared/types'
+import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Banner, Button, Card, Field, Input, PageHeader, Select } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 export function RevenuePage({ settings }: { settings: AppSettings }) {
@@ -15,7 +18,7 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
   const [toDate, setToDate] = useState('')
   const [overview, setOverview] = useState<RevenueOverview | null>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
 
   const maxBar = useMemo(() => {
     if (!overview) {
@@ -53,7 +56,7 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
         toDate
       })
       if (!result.canceled) {
-        setNotice('CSV wurde gespeichert.')
+        toast.success('CSV wurde gespeichert.')
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -69,12 +72,12 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
         subtitle="Bezahlte Einnahmen, offene Forderungen und Ausgaben für den gewählten Zeitraum."
         actions={
           <Button variant="secondary" onClick={() => void exportCsv()}>
+            <FileDown className="h-4 w-4" strokeWidth={1.8} />
             CSV exportieren
           </Button>
         }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <Card className="mb-4">
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="Zeitraum">
@@ -124,27 +127,37 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
         </div>
       </Card>
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+        <Card hover>
           <p className="text-sm text-muted">Bezahlte Einnahmen</p>
-          <p className="mt-2 text-2xl font-semibold">{formatMoney(overview?.paidRevenue ?? 0, currency)}</p>
+          <p className="mt-2 text-2xl font-semibold">
+            <AnimatedNumber value={overview?.paidRevenue ?? 0} format={(next) => formatMoney(next, currency)} />
+          </p>
         </Card>
-        <Card>
+        <Card hover>
           <p className="text-sm text-muted">Offene Forderungen</p>
-          <p className="mt-2 text-2xl font-semibold">{formatMoney(overview?.openReceivables ?? 0, currency)}</p>
+          <p className="mt-2 text-2xl font-semibold">
+            <AnimatedNumber value={overview?.openReceivables ?? 0} format={(next) => formatMoney(next, currency)} />
+          </p>
         </Card>
-        <Card>
+        <Card hover>
           <p className="text-sm text-muted">Überfällige Forderungen</p>
-          <p className="mt-2 text-2xl font-semibold">{formatMoney(overview?.overdueReceivables ?? 0, currency)}</p>
+          <p className="mt-2 text-2xl font-semibold">
+            <AnimatedNumber value={overview?.overdueReceivables ?? 0} format={(next) => formatMoney(next, currency)} />
+          </p>
         </Card>
         {settings.features.expenses ? (
-          <Card>
+          <Card hover>
             <p className="text-sm text-muted">Ausgaben</p>
-            <p className="mt-2 text-2xl font-semibold">{formatMoney(overview?.expenses ?? 0, currency)}</p>
+            <p className="mt-2 text-2xl font-semibold">
+              <AnimatedNumber value={overview?.expenses ?? 0} format={(next) => formatMoney(next, currency)} />
+            </p>
           </Card>
         ) : null}
-        <Card>
+        <Card hover>
           <p className="text-sm text-muted">Netto-Überschuss / Saldo</p>
-          <p className="mt-2 text-2xl font-semibold">{formatMoney(overview?.netBalance ?? 0, currency)}</p>
+          <p className="mt-2 text-2xl font-semibold">
+            <AnimatedNumber value={overview?.netBalance ?? 0} format={(next) => formatMoney(next, currency)} />
+          </p>
         </Card>
       </div>
       <Card className="mt-4">

@@ -7,7 +7,7 @@ import {
 import { Input } from './ui'
 
 const compactControlClass =
-  'w-full min-w-0 rounded-xl border border-line bg-white px-2 py-2 text-center text-sm text-ink outline-none ring-accent/30 focus:ring-2'
+  'w-full min-w-0 rounded-xl border border-line bg-control px-2 py-2 text-center text-sm text-ink outline-none ring-accent/30 focus:ring-2'
 
 export function QuantityInput({
   quantity,

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FileDown, Plus, Save, Wallet } from 'lucide-react'
 import { formatDateDe } from '@shared/domain/dates'
 import { emptyExpense } from '@shared/domain/expenses'
 import { formatMoney } from '@shared/domain/money'
@@ -12,7 +13,8 @@ import {
   type ExpensePaymentMethod,
   type ExpenseTotals
 } from '@shared/types'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 export function ExpensesPage({ settings }: { settings: AppSettings }) {
@@ -25,7 +27,7 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
   const [selectedId, setSelectedId] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<ExpenseInput>(emptyExpense(settings))
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
 
   const selected = useMemo(() => expenses.find((expense) => expense.id === selectedId) ?? null, [expenses, selectedId])
@@ -52,7 +54,6 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
   function startCreate(): void {
     setSelectedId('new')
     setForm(emptyExpense(settings))
-    setNotice('')
     setError('')
   }
 
@@ -69,7 +70,6 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
       paymentMethod: expense.paymentMethod,
       notes: expense.notes
     })
-    setNotice('')
     setError('')
   }
 
@@ -84,11 +84,11 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.expenses.create(form)
         startEdit(created)
-        setNotice('Ausgabe wurde angelegt.')
+        toast.success('Ausgabe wurde angelegt.')
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.expenses.update(selectedId, form)
         startEdit(updated)
-        setNotice('Ausgabe wurde gespeichert.')
+        toast.success('Ausgabe wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -106,7 +106,7 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
       await window.openfaktura.expenses.delete(selectedId)
       setSelectedId(null)
       setForm(emptyExpense(settings))
-      setNotice('Ausgabe wurde gelöscht.')
+      toast.success('Ausgabe wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -122,7 +122,7 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
       const updated = await window.openfaktura.expenses.pickReceipt(selectedId)
       if (updated) {
         startEdit(updated)
-        setNotice(`Beleg ${updated.receiptFilename} wurde angehängt.`)
+        toast.success(`Beleg ${updated.receiptFilename} wurde angehängt.`)
         await load()
       }
     } catch (err) {
@@ -147,7 +147,7 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
         toDate
       })
       if (!result.canceled) {
-        setNotice('CSV wurde gespeichert.')
+        toast.success('CSV wurde gespeichert.')
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -162,14 +162,17 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
         actions={
           <>
             <Button variant="secondary" onClick={() => void exportCsv()}>
+              <FileDown className="h-4 w-4" strokeWidth={1.8} />
               CSV exportieren
             </Button>
-            <Button onClick={startCreate}>Neue Ausgabe</Button>
+            <Button onClick={startCreate}>
+              <Plus className="h-4 w-4" strokeWidth={1.8} />
+              Neue Ausgabe
+            </Button>
           </>
         }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="mb-4 grid gap-4 md:grid-cols-4">
         <Card>
           <p className="text-sm text-muted">Belege</p>
@@ -244,15 +247,20 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
           </div>
           <div className="mt-4 space-y-2">
             {expenses.length === 0 ? (
-              <EmptyState title="Keine Ausgaben" text="Erfassen Sie den ersten Beleg oder passen Sie die Filter an." />
+              <EmptyState
+                icon={<Wallet className="h-5 w-5" strokeWidth={1.8} />}
+                title="Keine Ausgaben"
+                text="Erfassen Sie den ersten Beleg oder passen Sie die Filter an."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neue Ausgabe
+                  </Button>
+                }
+              />
             ) : (
               expenses.map((expense) => (
-                <div
-                  key={expense.id}
-                  className={`rounded-xl border px-3 py-3 ${
-                    selected?.id === expense.id ? 'border-accent bg-accent/5' : 'border-line bg-white'
-                  }`}
-                >
+                <ListRow key={expense.id} selected={selected?.id === expense.id}>
                   <button className="w-full text-left" onClick={() => startEdit(expense)}>
                     <div className="flex items-center justify-between gap-3">
                       <p className="font-medium">{expense.supplier}</p>
@@ -271,14 +279,18 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
                       Beleg öffnen: {expense.receiptFilename}
                     </button>
                   ) : null}
-                </div>
+                </ListRow>
               ))
             )}
           </div>
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Keine Ausgabe ausgewählt" text="Wählen Sie links einen Beleg oder legen Sie eine neue Ausgabe an." />
+            <EmptyState
+              icon={<Wallet className="h-5 w-5" strokeWidth={1.8} />}
+              title="Keine Ausgabe ausgewählt"
+              text="Wählen Sie links einen Beleg oder legen Sie eine neue Ausgabe an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -367,6 +379,7 @@ export function ExpensesPage({ settings }: { settings: AppSettings }) {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={saving}>
+                  <Save className="h-4 w-4" strokeWidth={1.8} />
                   Speichern
                 </Button>
                 {typeof selectedId === 'number' ? (

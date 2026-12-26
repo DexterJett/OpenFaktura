@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { Check, FileDown, FileText, Plus, Save } from 'lucide-react'
 import { applyCustomerToInvoice, emptyInvoice } from '@shared/domain/documents'
 import { formatDateDe, todayIsoDate } from '@shared/domain/dates'
 import { formatMoney } from '@shared/domain/money'
@@ -17,7 +18,10 @@ import {
   type QrBillReadiness
 } from '@shared/types'
 import { LineItemsEditor } from '../components/LineItemsEditor'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { triggerCelebration } from '../components/CelebrationEffect'
+import { StatusBadge } from '../components/StatusBadge'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 const STATUS_FILTERS: Array<{ id: InvoiceStatus | ''; label: string }> = [
@@ -48,7 +52,7 @@ export function InvoicesPage({
   const [paidDate, setPaidDate] = useState(todayIsoDate())
   const [qrStatus, setQrStatus] = useState<QrBillReadiness | null>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
 
   const selected = useMemo(
@@ -86,7 +90,7 @@ export function InvoicesPage({
           }
         }
         if (state?.notice) {
-          setNotice(state.notice)
+          toast.success(state.notice)
         }
         if (state?.invoiceId || state?.notice) {
           navigate(location.pathname, { replace: true, state: null })
@@ -101,7 +105,6 @@ export function InvoicesPage({
       ...emptyInvoice(settings),
       documentType: documentType === 'credit_note' ? 'credit_note' : 'invoice'
     })
-    setNotice('')
     setError('')
   }
 
@@ -138,7 +141,6 @@ export function InvoicesPage({
       }))
     })
     setPaidDate(invoice.paidDate || todayIsoDate())
-    setNotice('')
     setError('')
   }
 
@@ -158,11 +160,11 @@ export function InvoicesPage({
       if (selectedId === 'new') {
         const created = await window.openfaktura.invoices.create(form)
         startEdit(created)
-        setNotice(`${INVOICE_DOCUMENT_TYPE_LABELS[created.documentType]} ${created.invoiceNumber} wurde angelegt.`)
+        toast.success(`${INVOICE_DOCUMENT_TYPE_LABELS[created.documentType]} ${created.invoiceNumber} wurde angelegt.`)
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.invoices.update(selectedId, form)
         startEdit(updated)
-        setNotice('Beleg wurde gespeichert.')
+        toast.success('Beleg wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -172,15 +174,17 @@ export function InvoicesPage({
     }
   }
 
-  async function runAction(action: () => Promise<Invoice>, success: string): Promise<void> {
+  async function runAction(action: () => Promise<Invoice>, success: string): Promise<boolean> {
     setError('')
     try {
       const updated = await action()
       startEdit(updated)
-      setNotice(success)
+      toast.success(success)
       await load()
+      return true
     } catch (err) {
       setError(errorMessage(err))
+      return false
     }
   }
 
@@ -192,7 +196,8 @@ export function InvoicesPage({
     try {
       const result = await window.openfaktura.invoices.exportPdf(selectedId)
       if (!result.canceled) {
-        setNotice(`PDF gespeichert: ${result.filePath}`)
+        toast.success(`PDF gespeichert: ${result.filePath}`)
+        triggerCelebration('burst')
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -206,7 +211,7 @@ export function InvoicesPage({
     try {
       await window.openfaktura.invoices.delete(selectedId)
       setSelectedId(null)
-      setNotice('Entwurf wurde gelöscht.')
+      toast.success('Entwurf wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -218,10 +223,14 @@ export function InvoicesPage({
       <PageHeader
         title={title}
         subtitle="Belege stellen, Zahlungen verfolgen und als PDF mit optionaler QR-Rechnung speichern."
-        actions={<Button onClick={startCreate}>{documentType === 'credit_note' ? 'Neue Gutschrift' : 'Neue Rechnung'}</Button>}
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" strokeWidth={1.8} />
+            {documentType === 'credit_note' ? 'Neue Gutschrift' : 'Neue Rechnung'}
+          </Button>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       {qrStatus?.enabled && !qrStatus.ready ? <Banner tone="info">{qrStatus.message}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
@@ -256,32 +265,43 @@ export function InvoicesPage({
           </div>
           <div className="mt-4 space-y-2">
             {invoices.length === 0 ? (
-              <EmptyState title="Keine Belege" text="Erstellen Sie eine Rechnung oder wandeln Sie einen Auftrag um." />
+              <EmptyState
+                icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
+                title="Keine Belege"
+                text="Erstellen Sie eine Rechnung oder wandeln Sie einen Auftrag um."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    {documentType === 'credit_note' ? 'Neue Gutschrift' : 'Neue Rechnung'}
+                  </Button>
+                }
+              />
             ) : (
               invoices.map((invoice) => (
-                <button
-                  key={invoice.id}
-                  className={`w-full rounded-xl border px-3 py-3 text-left transition ${
-                    selected?.id === invoice.id ? 'border-accent bg-accent/5' : 'border-line bg-white hover:bg-paper'
-                  }`}
-                  onClick={() => startEdit(invoice)}
-                >
+                <ListRow key={invoice.id} selected={selected?.id === invoice.id} onClick={() => startEdit(invoice)}>
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">{invoice.billingName || invoice.customerName}</p>
                     <span className="text-xs text-muted">{invoice.invoiceNumber}</span>
                   </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {INVOICE_DOCUMENT_TYPE_LABELS[invoice.documentType]} · {INVOICE_STATUS_LABELS[invoice.status]} ·{' '}
-                    {formatMoney(invoice.grandTotal, invoice.currency)} · {formatDateDe(invoice.issueDate)}
-                  </p>
-                </button>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <StatusBadge status={invoice.status} label={INVOICE_STATUS_LABELS[invoice.status]} />
+                    <p className="text-sm text-muted">
+                      {INVOICE_DOCUMENT_TYPE_LABELS[invoice.documentType]} · {formatMoney(invoice.grandTotal, invoice.currency)} ·{' '}
+                      {formatDateDe(invoice.issueDate)}
+                    </p>
+                  </div>
+                </ListRow>
               ))
             )}
           </div>
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Kein Beleg ausgewählt" text="Wählen Sie links einen Beleg oder legen Sie einen neuen an." />
+            <EmptyState
+              icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
+              title="Kein Beleg ausgewählt"
+              text="Wählen Sie links einen Beleg oder legen Sie einen neuen an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -291,11 +311,13 @@ export function InvoicesPage({
               }}
             >
               {selected ? (
-                <p className="text-sm text-muted">
-                  {selected.invoiceNumber} · {INVOICE_DOCUMENT_TYPE_LABELS[selected.documentType]} ·{' '}
-                  {INVOICE_STATUS_LABELS[selected.status]}
-                  {selected.orderNumber ? ` · Auftrag ${selected.orderNumber}` : ''}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  <span>
+                    {selected.invoiceNumber} · {INVOICE_DOCUMENT_TYPE_LABELS[selected.documentType]}
+                    {selected.orderNumber ? ` · Auftrag ${selected.orderNumber}` : ''}
+                  </span>
+                  <StatusBadge status={selected.status} label={INVOICE_STATUS_LABELS[selected.status]} />
+                </div>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Kunde">
@@ -439,6 +461,7 @@ export function InvoicesPage({
               <div className="flex flex-wrap gap-2">
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
+                    <Save className="h-4 w-4" strokeWidth={1.8} />
                     Speichern
                   </Button>
                 ) : null}
@@ -461,10 +484,15 @@ export function InvoicesPage({
                       void runAction(
                         () => window.openfaktura.invoices.markPaid(selectedId, paidDate),
                         'Beleg wurde als bezahlt markiert.'
-                      )
+                      ).then((ok) => {
+                        if (ok) {
+                          triggerCelebration('burst')
+                        }
+                      })
                     }
                   >
-                    Als bezahlt markieren
+                    <Check className="h-4 w-4" strokeWidth={1.8} />
+                    Bezahlt markieren
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' &&
@@ -486,7 +514,8 @@ export function InvoicesPage({
                 ) : null}
                 {typeof selectedId === 'number' ? (
                   <Button type="button" variant="secondary" onClick={() => void exportPdf()}>
-                    PDF exportieren / speichern
+                    <FileDown className="h-4 w-4" strokeWidth={1.8} />
+                    PDF exportieren
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && selected?.status === 'draft' ? (

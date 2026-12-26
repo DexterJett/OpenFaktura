@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { formatMoney } from '@shared/domain/money'
 import { calculateDocumentTotals, emptyLineItem, lineFromCatalogItem } from '@shared/domain/documents'
 import {
@@ -34,6 +36,18 @@ export function LineItemsEditor({
     currency,
     roundFiveRappen: settings.bank.roundFiveRappen
   })
+  const previousTotal = useRef(totals.payable)
+  const [pulseTotal, setPulseTotal] = useState(false)
+
+  useEffect(() => {
+    if (previousTotal.current === totals.payable) {
+      return
+    }
+    previousTotal.current = totals.payable
+    setPulseTotal(true)
+    const timer = window.setTimeout(() => setPulseTotal(false), 420)
+    return () => window.clearTimeout(timer)
+  }, [totals.payable])
 
   function updateItem(index: number, patch: Partial<DocumentLineItemInput>): void {
     onChange(items.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)))
@@ -75,6 +89,7 @@ export function LineItemsEditor({
           disabled={disabled}
           onClick={() => onChange([...items, emptyLineItem(vatMode === 'not_vat_liable' ? 0 : defaultRate(settings))])}
         >
+          <Plus className="h-4 w-4" strokeWidth={1.8} />
           Freie Position
         </Button>
       </div>
@@ -84,7 +99,7 @@ export function LineItemsEditor({
       ) : (
         <div className="space-y-3">
           {items.map((item, index) => (
-            <div key={`${item.catalogItemId ?? 'free'}-${index}`} className="rounded-xl border border-line p-3">
+            <div key={`${item.catalogItemId ?? 'free'}-${index}`} className="line-item-enter rounded-xl border border-line bg-control/40 p-3">
               <div className="grid gap-2 md:grid-cols-12">
                 <div className="md:col-span-2">
                   <Field label="Typ">
@@ -195,7 +210,7 @@ export function LineItemsEditor({
         </div>
       )}
 
-      <div className="rounded-xl bg-paper px-3 py-3 text-sm">
+      <div className={`rounded-xl bg-paper px-3 py-3 text-sm ${pulseTotal ? 'total-pulse' : ''}`}>
         {vatMode === 'not_vat_liable' ? (
           <p className="mb-2 text-muted">Nicht MWST-pflichtig. Es wird keine MWST berechnet.</p>
         ) : (

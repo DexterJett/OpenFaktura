@@ -51,6 +51,7 @@ npm run dist:win
 - Ausgaben und Belege mit Suche, Filtern, Beleganhang und CSV-Export
 - Einfache Einnahmen-Übersicht mit Zeitraum, Kennzahlen, Monatsbalken, MWST-Saldo und CSV-Export
 - Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module und Backup
+- Helle und dunkle Darstellung, Status-Badges, Toasts sowie optionale Effekte und Animationen
 
 ## Datenbankwahl
 

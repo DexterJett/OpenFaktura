@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { FileDown, FileOutput, FileText, Plus, Save } from 'lucide-react'
 import { applyCustomerToQuote, emptyQuote } from '@shared/domain/documents'
 import { formatDateDe } from '@shared/domain/dates'
 import { formatMoney } from '@shared/domain/money'
@@ -14,7 +15,10 @@ import {
   type QuoteStatus
 } from '@shared/types'
 import { LineItemsEditor } from '../components/LineItemsEditor'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { triggerCelebration } from '../components/CelebrationEffect'
+import { StatusBadge } from '../components/StatusBadge'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 const STATUS_FILTERS: Array<{ id: QuoteStatus | ''; label: string }> = [
@@ -36,7 +40,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
   const [selectedId, setSelectedId] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<QuoteInput>(emptyQuote(settings))
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
 
   const selected = useMemo(() => quotes.find((quote) => quote.id === selectedId) ?? null, [quotes, selectedId])
@@ -60,7 +64,6 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
   function startCreate(): void {
     setSelectedId('new')
     setForm(emptyQuote(settings))
-    setNotice('')
     setError('')
   }
 
@@ -92,7 +95,6 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
         vatRate: item.vatRate
       }))
     })
-    setNotice('')
     setError('')
   }
 
@@ -112,11 +114,11 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.quotes.create(form)
         startEdit(created)
-        setNotice(`Angebot ${created.quoteNumber} wurde angelegt.`)
+        toast.success(`Angebot ${created.quoteNumber} wurde angelegt.`)
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.quotes.update(selectedId, form)
         startEdit(updated)
-        setNotice('Angebot wurde gespeichert.')
+        toast.success('Angebot wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -146,6 +148,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
     }
     try {
       const invoice = await window.openfaktura.quotes.convertToInvoice(selectedId)
+      triggerCelebration('sparkle')
       navigate('/rechnungen', {
         state: {
           invoiceId: invoice.id,
@@ -164,7 +167,8 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
     try {
       const result = await window.openfaktura.quotes.exportPdf(selectedId)
       if (!result.canceled) {
-        setNotice(`PDF gespeichert: ${result.filePath}`)
+        toast.success(`PDF gespeichert: ${result.filePath}`)
+        triggerCelebration('burst')
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -179,7 +183,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
       await window.openfaktura.quotes.delete(selectedId)
       setSelectedId(null)
       setForm(emptyQuote(settings))
-      setNotice('Angebot wurde gelöscht.')
+      toast.success('Angebot wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -191,10 +195,14 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
       <PageHeader
         title="Angebote / Offerten"
         subtitle="Offerten erstellen, Gültigkeit überwachen und mit einem Klick in Auftrag oder Rechnung umwandeln."
-        actions={<Button onClick={startCreate}>Neues Angebot</Button>}
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" strokeWidth={1.8} />
+            Neues Angebot
+          </Button>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
@@ -228,32 +236,42 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
           </div>
           <div className="mt-4 space-y-2">
             {quotes.length === 0 ? (
-              <EmptyState title="Keine Angebote" text="Legen Sie die erste Offerte an oder passen Sie Suche und Filter an." />
+              <EmptyState
+                icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
+                title="Keine Angebote"
+                text="Legen Sie die erste Offerte an oder passen Sie Suche und Filter an."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neues Angebot
+                  </Button>
+                }
+              />
             ) : (
               quotes.map((quote) => (
-                <button
-                  key={quote.id}
-                  className={`w-full rounded-xl border px-3 py-3 text-left transition ${
-                    selected?.id === quote.id ? 'border-accent bg-accent/5' : 'border-line bg-white hover:bg-paper'
-                  }`}
-                  onClick={() => startEdit(quote)}
-                >
+                <ListRow key={quote.id} selected={selected?.id === quote.id} onClick={() => startEdit(quote)}>
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">{quote.billingName || quote.customerName}</p>
                     <span className="text-xs text-muted">{quote.quoteNumber}</span>
                   </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {QUOTE_STATUS_LABELS[quote.status]} · {formatMoney(quote.grandTotal, quote.currency)} · gültig bis{' '}
-                    {formatDateDe(quote.validUntil)}
-                  </p>
-                </button>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <StatusBadge status={quote.status} label={QUOTE_STATUS_LABELS[quote.status]} />
+                    <p className="text-sm text-muted">
+                      {formatMoney(quote.grandTotal, quote.currency)} · gültig bis {formatDateDe(quote.validUntil)}
+                    </p>
+                  </div>
+                </ListRow>
               ))
             )}
           </div>
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Kein Angebot ausgewählt" text="Wählen Sie links ein Angebot oder legen Sie ein neues an." />
+            <EmptyState
+              icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
+              title="Kein Angebot ausgewählt"
+              text="Wählen Sie links ein Angebot oder legen Sie ein neues an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -263,9 +281,10 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
               }}
             >
               {selected ? (
-                <p className="text-sm text-muted">
-                  {selected.quoteNumber} · {QUOTE_STATUS_LABELS[selected.status]}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  <span>{selected.quoteNumber}</span>
+                  <StatusBadge status={selected.status} label={QUOTE_STATUS_LABELS[selected.status]} />
+                </div>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Kunde">
@@ -419,6 +438,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
               <div className="flex flex-wrap gap-2">
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
+                    <Save className="h-4 w-4" strokeWidth={1.8} />
                     Speichern
                   </Button>
                 ) : null}
@@ -428,13 +448,15 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                       In Auftrag umwandeln
                     </Button>
                     <Button type="button" variant="secondary" onClick={() => void convertToInvoice()}>
+                      <FileOutput className="h-4 w-4" strokeWidth={1.8} />
                       In Rechnung umwandeln
                     </Button>
                   </>
                 ) : null}
                 {typeof selectedId === 'number' ? (
                   <Button type="button" variant="secondary" onClick={() => void exportPdf()}>
-                    PDF exportieren / speichern
+                    <FileDown className="h-4 w-4" strokeWidth={1.8} />
+                    PDF exportieren
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && !locked ? (
