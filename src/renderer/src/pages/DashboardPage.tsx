@@ -183,7 +183,7 @@ function QuickLink({
   return (
     <Link
       className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition active:scale-[0.98] ${
-        primary ? 'bg-accent text-white hover:bg-accent-dark' : 'border border-line bg-control hover:bg-paper'
+        primary ? 'bg-accent-fill text-white hover:bg-accent-fill-hover' : 'border border-line bg-control hover:bg-paper'
       }`}
       to={to}
     >

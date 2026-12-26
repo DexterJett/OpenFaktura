@@ -11,7 +11,10 @@
   --color-line: #e4ddd0;
   --color-accent: #2f6f6a;
   --color-accent-dark: #245854;
+  --color-accent-fill: #2f6f6a;
+  --color-accent-fill-hover: #245854;
   --color-warn: #9a4d2e;
+  --color-warn-fill: #9a4d2e;
   --color-sidebar: #efeae0;
   --color-control: #ffffff;
   --color-success: #2f7d57;
@@ -30,7 +33,10 @@ html.dark {
   --color-line: #3a4448;
   --color-accent: #4aa39c;
   --color-accent-dark: #6bb8b2;
+  --color-accent-fill: #2f6f6a;
+  --color-accent-fill-hover: #245854;
   --color-warn: #e08a6a;
+  --color-warn-fill: #9a4d2e;
   --color-sidebar: #121719;
   --color-control: #2a3236;
   --color-success: #5dbe8a;
@@ -42,32 +48,37 @@ html.dark {
   color-scheme: dark;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-  overflow: hidden;
-}
+/* Unlayered color:inherit on buttons would beat Tailwind utilities such as
+   text-white. Keep form-control resets in @layer base so filled primary,
+   danger and active tab classes can set crisp white text and icons. */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
 
-body {
-  margin: 0;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-}
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 
-select,
-input,
-textarea {
-  color: var(--color-ink);
+  select,
+  input,
+  textarea {
+    color: var(--color-ink);
+  }
 }
 
 .page-enter {

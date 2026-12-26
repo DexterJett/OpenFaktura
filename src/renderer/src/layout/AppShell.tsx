@@ -65,7 +65,7 @@ export function AppShell({ settings }: { settings: AppSettings }) {
               className="h-10 w-10 rounded-xl bg-control object-contain"
             />
           ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-sm font-semibold text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-fill text-sm font-semibold text-white shadow-sm">
               OF
             </div>
           )}
@@ -84,7 +84,7 @@ export function AppShell({ settings }: { settings: AppSettings }) {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition duration-150 ${
-                    isActive ? 'bg-accent text-white shadow-sm' : 'text-ink hover:bg-control/80'
+                    isActive ? 'bg-accent-fill text-white shadow-sm' : 'text-ink hover:bg-control/80'
                   }`
                 }
               >
