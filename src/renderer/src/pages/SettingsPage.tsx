@@ -11,8 +11,12 @@ import {
   type VatMode,
   type VatRate
 } from '@shared/types'
+import { DatabaseBackup, Save } from 'lucide-react'
 import { Banner, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
 import { errorMessage } from '../lib/errors'
+import { useEffectsPreference } from '../hooks/useEffectsPreference'
+import { useToast } from '../components/ToastProvider'
+import { useTheme } from '../theme/ThemeProvider'
 
 const TABS = [
   { id: 'company', label: 'Firmendaten & Logo' },
@@ -21,6 +25,7 @@ const TABS = [
   { id: 'numbers', label: 'Nummernkreise' },
   { id: 'modules', label: 'Module' },
   { id: 'dunning', label: 'Mahnwesen' },
+  { id: 'appearance', label: 'Darstellung' },
   { id: 'backup', label: 'Backup' }
 ] as const
 
@@ -36,7 +41,9 @@ export function SettingsPage({
   const [tab, setTab] = useState<TabId>('company')
   const [draft, setDraft] = useState<AppSettings>(settings)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
+  const { theme, setTheme } = useTheme()
+  const [effectsEnabled, setEffectsEnabled] = useEffectsPreference()
 
   const rangeKeys = useMemo(() => Object.keys(NUMBER_RANGE_LABELS) as NumberRangeKey[], [])
 
@@ -60,7 +67,7 @@ export function SettingsPage({
       const saved = await window.openfaktura.settings.update(draft)
       setDraft(saved)
       onSaved(saved)
-      setNotice('Einstellungen wurden gespeichert.')
+      toast.success('Einstellungen wurden gespeichert.')
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -82,7 +89,7 @@ export function SettingsPage({
     try {
       const result = await window.openfaktura.backup.export()
       if (!result.canceled) {
-        setNotice(`Backup gespeichert: ${result.filePath}`)
+        toast.success(`Backup gespeichert: ${result.filePath}`)
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -100,7 +107,7 @@ export function SettingsPage({
         const refreshed = await window.openfaktura.settings.get()
         setDraft(refreshed)
         onSaved(refreshed)
-        setNotice('Backup wurde wiederhergestellt.')
+        toast.success('Backup wurde wiederhergestellt.')
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -111,25 +118,26 @@ export function SettingsPage({
     <div>
       <PageHeader
         title="Einstellungen"
-        subtitle="Firmendaten, Bankverbindung, MWST, Nummernkreise, Module und lokale Sicherung."
+        subtitle="Firmendaten, Bankverbindung, MWST, Nummernkreise, Module, Darstellung und lokale Sicherung."
         actions={
-          tab !== 'backup' ? (
-            <Button onClick={() => void save()}>Speichern</Button>
+          tab !== 'backup' && tab !== 'appearance' ? (
+            <Button onClick={() => void save()}>
+              <Save className="h-4 w-4" strokeWidth={1.8} />
+              Speichern
+            </Button>
           ) : null
         }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="mb-4 flex flex-wrap gap-2">
         {TABS.map((item) => (
           <button
             key={item.id}
-            className={`rounded-full px-3 py-1.5 text-sm ${
-              tab === item.id ? 'bg-accent text-white' : 'border border-line bg-white text-ink'
+            className={`rounded-full px-3 py-1.5 text-sm transition ${
+              tab === item.id ? 'bg-accent text-white' : 'border border-line bg-control text-ink hover:bg-paper'
             }`}
             onClick={() => {
               setTab(item.id)
-              setNotice('')
               setError('')
             }}
           >
@@ -210,7 +218,7 @@ export function SettingsPage({
           </Field>
           <Field label="Logo">
             <div className="flex items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center rounded-xl border border-line bg-white px-3.5 py-2 text-sm font-medium hover:bg-paper">
+              <label className="inline-flex cursor-pointer items-center rounded-xl border border-line bg-control px-3.5 py-2 text-sm font-medium hover:bg-paper">
                 Logo auswählen
                 <input
                   type="file"
@@ -225,7 +233,7 @@ export function SettingsPage({
             </div>
           </Field>
           {draft.company.logoDataUrl ? (
-            <img src={draft.company.logoDataUrl} alt="Logo-Vorschau" className="h-16 rounded-xl bg-white object-contain" />
+            <img src={draft.company.logoDataUrl} alt="Logo-Vorschau" className="h-16 rounded-xl bg-control object-contain" />
           ) : null}
         </Card>
       ) : null}
@@ -501,13 +509,44 @@ export function SettingsPage({
         </Card>
       ) : null}
 
+      {tab === 'appearance' ? (
+        <Card className="space-y-4">
+          <div>
+            <p className="text-sm font-semibold">Erscheinungsbild</p>
+            <p className="mt-1 text-sm text-muted">Hell oder Dunkel, unabhängig von den Firmeneinstellungen.</p>
+            <div className="mt-3 flex gap-2">
+              <Button variant={theme === 'light' ? 'primary' : 'secondary'} onClick={() => setTheme('light')}>
+                Hell
+              </Button>
+              <Button variant={theme === 'dark' ? 'primary' : 'secondary'} onClick={() => setTheme('dark')}>
+                Dunkel
+              </Button>
+            </div>
+          </div>
+          <label className="flex items-center justify-between rounded-xl border border-line px-3 py-3 text-sm">
+            <span>
+              <span className="block font-medium">Effekte & Animationen</span>
+              <span className="text-muted">Konfetti, Übergänge und Zahlenanimationen. Standardmässig aktiv.</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={effectsEnabled}
+              onChange={(event) => setEffectsEnabled(event.target.checked)}
+            />
+          </label>
+        </Card>
+      ) : null}
+
       {tab === 'backup' ? (
         <Card className="space-y-4">
           <p className="text-sm text-muted">
             Exportiert alle Tabellen als JSON-Datei. Die Wiederherstellung ersetzt den lokalen Datenbestand.
           </p>
           <div className="flex gap-2">
-            <Button onClick={() => void exportBackup()}>Backup exportieren</Button>
+            <Button onClick={() => void exportBackup()}>
+              <DatabaseBackup className="h-4 w-4" strokeWidth={1.8} />
+              Backup exportieren
+            </Button>
             <Button variant="secondary" onClick={() => void importBackup()}>
               Backup wiederherstellen
             </Button>

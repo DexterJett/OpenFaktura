@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Plus, Repeat, Save } from 'lucide-react'
 import { applyCustomerToRecurring, emptyRecurringTemplate } from '@shared/domain/documents'
 import { formatDateDe, todayIsoDate } from '@shared/domain/dates'
 import { isRecurringDue } from '@shared/domain/recurring'
@@ -14,7 +15,9 @@ import {
   type RecurringTemplateInput
 } from '@shared/types'
 import { LineItemsEditor } from '../components/LineItemsEditor'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { StatusBadge } from '../components/StatusBadge'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 export function RecurringPage({ settings }: { settings: AppSettings }) {
@@ -28,7 +31,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
   const [selectedId, setSelectedId] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<RecurringTemplateInput>(emptyRecurringTemplate(settings))
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
 
   const selected = useMemo(
@@ -59,7 +62,6 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
   function startCreate(): void {
     setSelectedId('new')
     setForm(emptyRecurringTemplate(settings))
-    setNotice('')
     setError('')
   }
 
@@ -90,7 +92,6 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
         vatRate: item.vatRate
       }))
     })
-    setNotice('')
     setError('')
   }
 
@@ -110,11 +111,11 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.recurring.create(form)
         startEdit(created)
-        setNotice(`Vorlage „${created.title}“ wurde angelegt.`)
+        toast.success(`Vorlage „${created.title}“ wurde angelegt.`)
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.recurring.update(selectedId, form)
         startEdit(updated)
-        setNotice('Vorlage wurde gespeichert.')
+        toast.success('Vorlage wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -146,7 +147,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
     try {
       const result = await window.openfaktura.recurring.generateDue()
       await load()
-      setNotice(
+      toast.success(
         result.generatedCount === 0
           ? 'Es sind derzeit keine Vorlagen fällig.'
           : `${result.generatedCount} Rechnung${result.generatedCount === 1 ? '' : 'en'} wurden erstellt.`
@@ -163,7 +164,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
     try {
       const updated = await window.openfaktura.recurring.setActive(selectedId, !selected.active)
       startEdit(updated)
-      setNotice(updated.active ? 'Vorlage ist wieder aktiv.' : 'Vorlage wurde pausiert.')
+      toast.success(updated.active ? 'Vorlage ist wieder aktiv.' : 'Vorlage wurde pausiert.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -178,7 +179,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
       await window.openfaktura.recurring.delete(selectedId)
       setSelectedId(null)
       setForm(emptyRecurringTemplate(settings))
-      setNotice('Vorlage wurde gelöscht.')
+      toast.success('Vorlage wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -195,12 +196,14 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
             <Button variant="secondary" onClick={() => void generateDue()}>
               Fällige jetzt abrechnen
             </Button>
-            <Button onClick={startCreate}>Neue Vorlage</Button>
+            <Button onClick={startCreate}>
+              <Plus className="h-4 w-4" strokeWidth={1.8} />
+              Neue Vorlage
+            </Button>
           </div>
         }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       {dueCount > 0 ? (
         <Banner tone="info">
           {dueCount} Vorlage{dueCount === 1 ? '' : 'n'} {dueCount === 1 ? 'ist' : 'sind'} fällig und können jetzt
@@ -239,30 +242,31 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
           <div className="mt-4 space-y-2">
             {templates.length === 0 ? (
               <EmptyState
+                icon={<Repeat className="h-5 w-5" strokeWidth={1.8} />}
                 title="Keine Vorlagen"
                 text="Legen Sie eine wiederkehrende Rechnung für einen laufenden Vertrag an."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neue Vorlage
+                  </Button>
+                }
               />
             ) : (
               templates.map((template) => {
                 const due = isRecurringDue(template, todayIsoDate())
                 return (
-                  <button
-                    key={template.id}
-                    className={`w-full rounded-xl border px-3 py-3 text-left transition ${
-                      selected?.id === template.id ? 'border-accent bg-accent/5' : 'border-line bg-white hover:bg-paper'
-                    }`}
-                    onClick={() => startEdit(template)}
-                  >
+                  <ListRow key={template.id} selected={selected?.id === template.id} onClick={() => startEdit(template)}>
                     <div className="flex items-center justify-between gap-3">
                       <p className="font-medium">{template.title}</p>
-                      <span className="text-xs text-muted">{template.active ? 'Aktiv' : 'Pausiert'}</span>
+                      <StatusBadge status={template.active ? 'active' : 'paused'} label={template.active ? 'Aktiv' : 'Pausiert'} />
                     </div>
                     <p className="mt-1 text-sm text-muted">
                       {template.customerName} · {RECURRING_INTERVAL_LABELS[template.interval]} · nächste Rechnung{' '}
                       {formatDateDe(template.nextRunDate)}
                       {due ? ' · fällig' : ''}
                     </p>
-                  </button>
+                  </ListRow>
                 )
               })
             )}
@@ -270,7 +274,11 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Keine Vorlage ausgewählt" text="Wählen Sie links eine Vorlage oder legen Sie eine neue an." />
+            <EmptyState
+              icon={<Repeat className="h-5 w-5" strokeWidth={1.8} />}
+              title="Keine Vorlage ausgewählt"
+              text="Wählen Sie links eine Vorlage oder legen Sie eine neue an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -399,6 +407,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
               </Field>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={saving}>
+                  <Save className="h-4 w-4" strokeWidth={1.8} />
                   Speichern
                 </Button>
                 {typeof selectedId === 'number' ? (

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Save, Users } from 'lucide-react'
 import type { Customer, CustomerInput } from '@shared/types'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Textarea } from '../components/ui'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { emptyCustomer } from '../lib/empty'
 import { errorMessage } from '../lib/errors'
 
@@ -10,7 +12,7 @@ export function CustomersPage() {
   const [selectedId, setSelectedId] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<CustomerInput>(emptyCustomer())
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
 
@@ -31,7 +33,6 @@ export function CustomersPage() {
   function startCreate(): void {
     setSelectedId('new')
     setForm(emptyCustomer())
-    setNotice('')
     setError('')
   }
 
@@ -39,7 +40,6 @@ export function CustomersPage() {
     setSelectedId(customer.id)
     const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = customer
     setForm(input)
-    setNotice('')
     setError('')
   }
 
@@ -59,13 +59,13 @@ export function CustomersPage() {
         const created = await window.openfaktura.customers.create(form)
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = created
         setForm(input)
-        setNotice(`Kunde ${created.customerNumber} wurde angelegt.`)
+        toast.success(`Kunde ${created.customerNumber} wurde angelegt.`)
         setSelectedId(created.id)
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.customers.update(selectedId, form)
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = updated
         setForm(input)
-        setNotice('Kunde wurde gespeichert.')
+        toast.success('Kunde wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -87,7 +87,7 @@ export function CustomersPage() {
       await window.openfaktura.customers.delete(selectedId)
       setSelectedId(null)
       setForm(emptyCustomer())
-      setNotice('Kunde wurde gelöscht.')
+      toast.success('Kunde wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -99,10 +99,14 @@ export function CustomersPage() {
       <PageHeader
         title="Kundenstamm"
         subtitle="Rechnungsadresse und separate Einsatz- bzw. Objektadresse für Reinigungsaufträge."
-        actions={<Button onClick={startCreate}>Neuer Kunde</Button>}
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" strokeWidth={1.8} />
+            Neuer Kunde
+          </Button>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
           <Field label="Suche">
@@ -118,16 +122,20 @@ export function CustomersPage() {
           </Field>
           <div className="mt-4 space-y-2">
             {customers.length === 0 ? (
-              <EmptyState title="Keine Kunden" text="Legen Sie den ersten Kunden an oder passen Sie die Suche an." />
+              <EmptyState
+                icon={<Users className="h-5 w-5" strokeWidth={1.8} />}
+                title="Keine Kunden"
+                text="Legen Sie den ersten Kunden an oder passen Sie die Suche an."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neuer Kunde
+                  </Button>
+                }
+              />
             ) : (
               customers.map((customer) => (
-                <button
-                  key={customer.id}
-                  className={`w-full rounded-xl border px-3 py-3 text-left transition ${
-                    selected?.id === customer.id ? 'border-accent bg-accent/5' : 'border-line bg-white hover:bg-paper'
-                  }`}
-                  onClick={() => startEdit(customer)}
-                >
+                <ListRow key={customer.id} selected={selected?.id === customer.id} onClick={() => startEdit(customer)}>
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">{customer.companyName}</p>
                     <span className="text-xs text-muted">{customer.customerNumber}</span>
@@ -136,14 +144,18 @@ export function CustomersPage() {
                     {[customer.billingZip, customer.billingCity].filter(Boolean).join(' ') || 'Keine Rechnungsadresse'}
                     {customer.siteCity ? ` · Objekt: ${customer.siteCity}` : ''}
                   </p>
-                </button>
+                </ListRow>
               ))
             )}
           </div>
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Kein Kunde ausgewählt" text="Wählen Sie links einen Kunden oder legen Sie einen neuen an." />
+            <EmptyState
+              icon={<Users className="h-5 w-5" strokeWidth={1.8} />}
+              title="Kein Kunde ausgewählt"
+              text="Wählen Sie links einen Kunden oder legen Sie einen neuen an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -247,6 +259,7 @@ export function CustomersPage() {
 
               <div className="flex gap-2">
                 <Button type="submit" disabled={saving}>
+                  <Save className="h-4 w-4" strokeWidth={1.8} />
                   Speichern
                 </Button>
                 {typeof selectedId === 'number' ? (

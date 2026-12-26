@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FileDown, TriangleAlert } from 'lucide-react'
 import { formatDateDe } from '@shared/domain/dates'
 import { dunningLevelLabel } from '@shared/domain/dunning'
 import { formatMoney } from '@shared/domain/money'
@@ -9,7 +10,9 @@ import {
   type DunningNotice,
   type QrBillReadiness
 } from '@shared/types'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Textarea } from '../components/ui'
+import { StatusBadge } from '../components/StatusBadge'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 export function DunningPage({ settings }: { settings: AppSettings }) {
@@ -21,7 +24,7 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
   const [notes, setNotes] = useState('')
   const [qrStatus, setQrStatus] = useState<QrBillReadiness | null>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
 
   const selected = useMemo(
     () => candidates.find((candidate) => candidate.invoiceId === selectedId) ?? null,
@@ -45,7 +48,6 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
     setSelectedId(candidate.invoiceId)
     setNotes('')
     setError('')
-    setNotice('')
     try {
       const [preview, notices] = await Promise.all([
         candidate.nextLevel ? window.openfaktura.dunning.preview(candidate.invoiceId) : Promise.resolve(null),
@@ -75,7 +77,7 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
         dueDate,
         notes
       })
-      setNotice(`${dunningLevelLabel(created.level)} zu ${created.invoiceNumber} wurde erstellt.`)
+      toast.success(`${dunningLevelLabel(created.level)} zu ${created.invoiceNumber} wurde erstellt.`)
       await load()
       const refreshed = (await window.openfaktura.dunning.candidates()).find(
         (candidate) => candidate.invoiceId === selected.invoiceId
@@ -95,7 +97,7 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
     try {
       const result = await window.openfaktura.dunning.exportPdf(noticeId)
       if (!result.canceled) {
-        setNotice(`PDF gespeichert: ${result.filePath}`)
+        toast.success(`PDF gespeichert: ${result.filePath}`)
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -109,7 +111,6 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
         subtitle="Überfällige Rechnungen prüfen, die nächste Mahnstufe auslösen und als PDF speichern."
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       {qrStatus?.enabled && !qrStatus.ready ? <Banner tone="info">{qrStatus.message}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
@@ -117,30 +118,30 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
           <div className="space-y-2">
             {candidates.length === 0 ? (
               <EmptyState
+                icon={<TriangleAlert className="h-5 w-5" strokeWidth={1.8} />}
                 title="Keine überfälligen Rechnungen"
                 text="Sobald eine offene Rechnung das Fälligkeitsdatum überschreitet, erscheint sie hier."
               />
             ) : (
               candidates.map((candidate) => (
-                <button
+                <ListRow
                   key={candidate.invoiceId}
-                  className={`w-full rounded-xl border px-3 py-3 text-left transition ${
-                    selected?.invoiceId === candidate.invoiceId
-                      ? 'border-accent bg-accent/5'
-                      : 'border-line bg-white hover:bg-paper'
-                  }`}
+                  selected={selected?.invoiceId === candidate.invoiceId}
                   onClick={() => void selectCandidate(candidate)}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">{candidate.billingName || candidate.customerName}</p>
                     <span className="text-xs text-muted">{candidate.invoiceNumber}</span>
                   </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {candidate.daysOverdue} Tage überfällig · {dunningLevelLabel(candidate.currentLevel)} ·{' '}
-                    {formatMoney(candidate.openAmount, candidate.currency)}
-                    {candidate.lastNoticeDate ? ` · letzte Mahnung ${formatDateDe(candidate.lastNoticeDate)}` : ''}
-                  </p>
-                </button>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <StatusBadge status="overdue" label="Überfällig" />
+                    <p className="text-sm text-muted">
+                      {candidate.daysOverdue} Tage · {dunningLevelLabel(candidate.currentLevel)} ·{' '}
+                      {formatMoney(candidate.openAmount, candidate.currency)}
+                      {candidate.lastNoticeDate ? ` · letzte Mahnung ${formatDateDe(candidate.lastNoticeDate)}` : ''}
+                    </p>
+                  </div>
+                </ListRow>
               ))
             )}
           </div>
@@ -148,6 +149,7 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
         <Card>
           {!selected ? (
             <EmptyState
+              icon={<TriangleAlert className="h-5 w-5" strokeWidth={1.8} />}
               title="Keine Rechnung ausgewählt"
               text="Wählen Sie links eine überfällige Rechnung, um die nächste Mahnstufe auszulösen."
             />
@@ -208,6 +210,7 @@ export function DunningPage({ settings }: { settings: AppSettings }) {
                         </p>
                         <div className="mt-2">
                           <Button type="button" variant="secondary" onClick={() => void exportPdf(entry.id)}>
+                            <FileDown className="h-4 w-4" strokeWidth={1.8} />
                             PDF exportieren
                           </Button>
                         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Package, Plus, Save } from 'lucide-react'
 import { formatMoney } from '@shared/domain/money'
 import {
   CATALOG_TYPE_LABELS,
@@ -8,7 +9,8 @@ import {
   type CatalogItemInput,
   type CatalogItemType
 } from '@shared/types'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { emptyCatalogItem } from '../lib/empty'
 import { errorMessage } from '../lib/errors'
 
@@ -25,7 +27,7 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
   const [form, setForm] = useState<CatalogItemInput>(emptyCatalogItem(defaultVat))
   const [customUnit, setCustomUnit] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
 
   const selected = useMemo(() => items.find((item) => item.id === selectedId) ?? null, [items, selectedId])
 
@@ -41,7 +43,6 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
     setSelectedId('new')
     setForm(emptyCatalogItem(defaultVat))
     setCustomUnit(false)
-    setNotice('')
     setError('')
   }
 
@@ -50,7 +51,6 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
     const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = item
     setForm(input)
     setCustomUnit(Boolean(item.unit) && !DEFAULT_UNITS.includes(item.unit as (typeof DEFAULT_UNITS)[number]))
-    setNotice('')
     setError('')
   }
 
@@ -66,12 +66,12 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = created
         setForm(input)
         setSelectedId(created.id)
-        setNotice('Katalogeintrag wurde angelegt.')
+        toast.success('Katalogeintrag wurde angelegt.')
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.catalog.update(selectedId, form)
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = updated
         setForm(input)
-        setNotice('Katalogeintrag wurde gespeichert.')
+        toast.success('Katalogeintrag wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -86,7 +86,7 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
     try {
       await window.openfaktura.catalog.delete(selectedId)
       setSelectedId(null)
-      setNotice('Katalogeintrag wurde gelöscht.')
+      toast.success('Katalogeintrag wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -98,10 +98,14 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
       <PageHeader
         title="Leistungs- & Produktkatalog"
         subtitle="Dienstleistungen, Produkte und Freitext-Vorlagen für Angebote und Rechnungen."
-        actions={<Button onClick={startCreate}>Neuer Eintrag</Button>}
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" strokeWidth={1.8} />
+            Neuer Eintrag
+          </Button>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
@@ -133,16 +137,20 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
           </div>
           <div className="mt-4 space-y-2">
             {items.length === 0 ? (
-              <EmptyState title="Katalog ist leer" text="Erfassen Sie Leistungen wie Stunden, Pauschalen oder m²." />
+              <EmptyState
+                icon={<Package className="h-5 w-5" strokeWidth={1.8} />}
+                title="Katalog ist leer"
+                text="Erfassen Sie Leistungen wie Stunden, Pauschalen oder m²."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neuer Eintrag
+                  </Button>
+                }
+              />
             ) : (
               items.map((item) => (
-                <button
-                  key={item.id}
-                  className={`w-full rounded-xl border px-3 py-3 text-left ${
-                    selected?.id === item.id ? 'border-accent bg-accent/5' : 'border-line bg-white hover:bg-paper'
-                  }`}
-                  onClick={() => startEdit(item)}
-                >
+                <ListRow key={item.id} selected={selected?.id === item.id} onClick={() => startEdit(item)}>
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">{item.name}</p>
                     <span className="text-xs text-muted">{CATALOG_TYPE_LABELS[item.itemType]}</span>
@@ -151,14 +159,18 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
                     {item.sku ? `${item.sku} · ` : ''}
                     {item.unit || 'ohne Einheit'} · {formatMoney(item.defaultUnitPrice, settings.bank.defaultCurrency)}
                   </p>
-                </button>
+                </ListRow>
               ))
             )}
           </div>
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Kein Eintrag ausgewählt" text="Wählen Sie links einen Katalogeintrag oder legen Sie einen neuen an." />
+            <EmptyState
+              icon={<Package className="h-5 w-5" strokeWidth={1.8} />}
+              title="Kein Eintrag ausgewählt"
+              text="Wählen Sie links einen Katalogeintrag oder legen Sie einen neuen an."
+            />
           ) : (
             <form
               className="space-y-4"
@@ -251,7 +263,10 @@ export function CatalogPage({ settings }: { settings: AppSettings }) {
                 />
               </Field>
               <div className="flex gap-2">
-                <Button type="submit">Speichern</Button>
+                <Button type="submit">
+                  <Save className="h-4 w-4" strokeWidth={1.8} />
+                  Speichern
+                </Button>
                 {typeof selectedId === 'number' ? (
                   <Button type="button" variant="danger" onClick={() => void remove()}>
                     Löschen

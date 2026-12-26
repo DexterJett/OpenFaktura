@@ -1,9 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import type { LucideIcon } from 'lucide-react'
+import {
+  Banknote,
+  Briefcase,
+  ClipboardList,
+  Clock3,
+  FileText,
+  Package,
+  Plus,
+  Receipt,
+  Repeat,
+  TriangleAlert,
+  Users,
+  Wallet
+} from 'lucide-react'
 import { formatMoney } from '@shared/domain/money'
 import type { AppSettings, DashboardStats } from '@shared/types'
-import { Banner, Card, PageHeader } from '../components/ui'
+import { AnimatedNumber } from '../components/AnimatedNumber'
+import { Banner, Card, IconBadge, PageHeader } from '../components/ui'
 import { errorMessage } from '../lib/errors'
+
+interface DashboardCard {
+  label: string
+  value: number | null
+  display?: 'money'
+  currency?: DashboardStats['paidRevenueCurrency']
+  to: string
+  icon: LucideIcon
+}
 
 export function DashboardPage({ settings }: { settings: AppSettings }) {
   const [stats, setStats] = useState<DashboardStats | null>(null)
@@ -16,41 +41,47 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
       .catch((err: unknown) => setError(errorMessage(err)))
   }, [settings])
 
-  const cards = [
-    { label: 'Kunden', value: stats?.customerCount ?? '–', to: '/kunden' },
+  const cards: DashboardCard[] = [
+    { label: 'Kunden', value: stats?.customerCount ?? null, to: '/kunden', icon: Users },
     ...(settings.features.quotes
-      ? [{ label: 'Angebote', value: stats?.quoteCount ?? '–', to: '/angebote' }]
+      ? [{ label: 'Angebote', value: stats?.quoteCount ?? null, to: '/angebote', icon: FileText }]
       : []),
-    { label: 'Aufträge', value: stats?.orderCount ?? '–', to: '/auftraege' },
-    { label: 'Offene Rechnungen', value: stats?.openInvoiceCount ?? '–', to: '/rechnungen' },
-    { label: 'Überfällige Rechnungen', value: stats?.overdueInvoiceCount ?? '–', to: '/rechnungen' },
+    { label: 'Aufträge', value: stats?.orderCount ?? null, to: '/auftraege', icon: Briefcase },
+    { label: 'Offene Rechnungen', value: stats?.openInvoiceCount ?? null, to: '/rechnungen', icon: Receipt },
+    { label: 'Überfällige Rechnungen', value: stats?.overdueInvoiceCount ?? null, to: '/rechnungen', icon: TriangleAlert },
     {
       label: 'Bezahlter Umsatz',
-      value: stats ? formatMoney(stats.paidRevenue, stats.paidRevenueCurrency) : '–',
-      to: '/rechnungen'
+      value: stats?.paidRevenue ?? null,
+      display: 'money',
+      currency: stats?.paidRevenueCurrency,
+      to: '/rechnungen',
+      icon: Banknote
     },
-    { label: 'Katalog-Einträge', value: stats?.catalogCount ?? '–', to: '/katalog' },
+    { label: 'Katalog-Einträge', value: stats?.catalogCount ?? null, to: '/katalog', icon: Package },
     ...(settings.features.recurring_invoices
-      ? [{ label: 'Fällige Vorlagen', value: stats?.dueRecurringCount ?? '–', to: '/wiederkehrend' }]
+      ? [{ label: 'Fällige Vorlagen', value: stats?.dueRecurringCount ?? null, to: '/wiederkehrend', icon: Repeat }]
       : []),
     ...(settings.features.dunning
-      ? [{ label: 'Mahnungen fällig', value: stats?.dunningNeededCount ?? '–', to: '/mahnwesen' }]
+      ? [{ label: 'Mahnungen fällig', value: stats?.dunningNeededCount ?? null, to: '/mahnwesen', icon: TriangleAlert }]
       : []),
     ...(settings.features.time_tracking
-      ? [{ label: 'Offene Stunden', value: stats?.unbilledTimeCount ?? '–', to: '/zeiterfassung' }]
+      ? [{ label: 'Offene Stunden', value: stats?.unbilledTimeCount ?? null, to: '/zeiterfassung', icon: Clock3 }]
       : []),
     ...(settings.features.work_reports
-      ? [{ label: 'Arbeitsrapporte', value: stats?.workReportCount ?? '–', to: '/rapporte' }]
+      ? [{ label: 'Arbeitsrapporte', value: stats?.workReportCount ?? null, to: '/rapporte', icon: ClipboardList }]
       : []),
     ...(settings.features.expenses
-      ? [{ label: 'Ausgaben', value: stats?.expenseCount ?? '–', to: '/ausgaben' }]
+      ? [{ label: 'Ausgaben', value: stats?.expenseCount ?? null, to: '/ausgaben', icon: Wallet }]
       : []),
     ...(settings.features.revenue_overview
       ? [
           {
             label: 'Einnahmen-Übersicht',
-            value: stats ? formatMoney(stats.paidRevenue, stats.paidRevenueCurrency) : '–',
-            to: '/einnahmen'
+            value: stats?.paidRevenue ?? null,
+            display: 'money' as const,
+            currency: stats?.paidRevenueCurrency,
+            to: '/einnahmen',
+            icon: Banknote
           }
         ]
       : [])
@@ -82,51 +113,49 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
         </Banner>
       ) : null}
       <div className="grid gap-4 md:grid-cols-3">
-        {cards.map((card) => (
-          <Link key={card.label} to={card.to}>
-            <Card className="h-full transition hover:border-accent/40">
-              <p className="text-sm text-muted">{card.label}</p>
-              <p className="mt-3 text-3xl font-semibold">{card.value}</p>
-            </Card>
-          </Link>
-        ))}
+        {cards.map((card) => {
+          const Icon = card.icon
+          return (
+            <Link key={card.label} to={card.to}>
+              <Card hover className="h-full">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm text-muted">{card.label}</p>
+                  <IconBadge>
+                    <Icon className="h-4 w-4" strokeWidth={1.8} />
+                  </IconBadge>
+                </div>
+                <p className="mt-3 text-3xl font-semibold tracking-tight">
+                  {card.value === null ? (
+                    '–'
+                  ) : card.display === 'money' ? (
+                    <AnimatedNumber
+                      value={card.value}
+                      format={(next) => formatMoney(next, card.currency ?? settings.bank.defaultCurrency)}
+                    />
+                  ) : (
+                    <AnimatedNumber value={card.value} />
+                  )}
+                </p>
+              </Card>
+            </Link>
+          )
+        })}
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>
           <h2 className="text-base font-semibold">Schnellstart</h2>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link className="rounded-xl bg-accent px-3 py-2 text-sm text-white" to="/kunden">
+            <QuickLink to="/kunden" primary>
+              <Plus className="h-4 w-4" strokeWidth={1.8} />
               Kunde anlegen
-            </Link>
-            {settings.features.quotes ? (
-              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/angebote">
-                Angebot erstellen
-              </Link>
-            ) : null}
-            <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/auftraege">
-              Auftrag erfassen
-            </Link>
-            <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/rechnungen">
-              Rechnung stellen
-            </Link>
-            {settings.features.time_tracking ? (
-              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/zeiterfassung">
-                Zeit erfassen
-              </Link>
-            ) : null}
-            {settings.features.work_reports ? (
-              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/rapporte">
-                Rapport schreiben
-              </Link>
-            ) : null}
-            {settings.features.expenses ? (
-              <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/ausgaben">
-                Ausgabe erfassen
-              </Link>
-            ) : null}
-            <Link className="rounded-xl border border-line bg-white px-3 py-2 text-sm" to="/einstellungen">
-              Firmendaten prüfen
-            </Link>
+            </QuickLink>
+            {settings.features.quotes ? <QuickLink to="/angebote">Angebot erstellen</QuickLink> : null}
+            <QuickLink to="/auftraege">Auftrag erfassen</QuickLink>
+            <QuickLink to="/rechnungen">Rechnung stellen</QuickLink>
+            {settings.features.time_tracking ? <QuickLink to="/zeiterfassung">Zeit erfassen</QuickLink> : null}
+            {settings.features.work_reports ? <QuickLink to="/rapporte">Rapport schreiben</QuickLink> : null}
+            {settings.features.expenses ? <QuickLink to="/ausgaben">Ausgabe erfassen</QuickLink> : null}
+            <QuickLink to="/einstellungen">Firmendaten prüfen</QuickLink>
           </div>
         </Card>
         <Card>
@@ -139,5 +168,26 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
         </Card>
       </div>
     </div>
+  )
+}
+
+function QuickLink({
+  to,
+  children,
+  primary = false
+}: {
+  to: string
+  children: ReactNode
+  primary?: boolean
+}) {
+  return (
+    <Link
+      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition active:scale-[0.98] ${
+        primary ? 'bg-accent text-white hover:bg-accent-dark' : 'border border-line bg-control hover:bg-paper'
+      }`}
+      to={to}
+    >
+      {children}
+    </Link>
   )
 }

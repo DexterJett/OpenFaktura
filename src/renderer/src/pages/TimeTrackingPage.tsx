@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Clock3, Plus, Save } from 'lucide-react'
 import { formatDateDe } from '@shared/domain/dates'
 import { formatMoney } from '@shared/domain/money'
 import { formatQuantity } from '@shared/domain/quantity'
@@ -15,7 +16,9 @@ import {
   type TimeEntryInput
 } from '@shared/types'
 import { QuantityInput } from '../components/QuantityInput'
-import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
+import { StatusBadge } from '../components/StatusBadge'
+import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
 
 const BILLING_FILTERS: Array<{ id: TimeBillingStatus | ''; label: string }> = [
@@ -39,7 +42,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
   const [checkedIds, setCheckedIds] = useState<number[]>([])
   const [appendInvoiceId, setAppendInvoiceId] = useState<number | ''>('')
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
 
   const selected = useMemo(() => entries.find((entry) => entry.id === selectedId) ?? null, [entries, selectedId])
@@ -78,7 +81,6 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
   function startCreate(): void {
     setSelectedId('new')
     setForm(emptyTimeEntry(settings, customers[0] ?? null))
-    setNotice('')
     setError('')
   }
 
@@ -97,7 +99,6 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
       billable: entry.billable,
       notes: entry.notes
     })
-    setNotice('')
     setError('')
   }
 
@@ -112,11 +113,11 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.timeEntries.create(form)
         startEdit(created)
-        setNotice('Zeiteintrag wurde angelegt.')
+        toast.success('Zeiteintrag wurde angelegt.')
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.timeEntries.update(selectedId, form)
         startEdit(updated)
-        setNotice('Zeiteintrag wurde gespeichert.')
+        toast.success('Zeiteintrag wurde gespeichert.')
       }
       await load()
     } catch (err) {
@@ -134,7 +135,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
       await window.openfaktura.timeEntries.delete(selectedId)
       setSelectedId(null)
       setForm(emptyTimeEntry(settings))
-      setNotice('Zeiteintrag wurde gelöscht.')
+      toast.success('Zeiteintrag wurde gelöscht.')
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -169,10 +170,14 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
       <PageHeader
         title="Zeiterfassung"
         subtitle="Stunden auf Kunden und Aufträge erfassen und offene Einträge mit einem Klick in eine Rechnung übernehmen."
-        actions={<Button onClick={startCreate}>Neuer Zeiteintrag</Button>}
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" strokeWidth={1.8} />
+            Neuer Zeiteintrag
+          </Button>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {notice ? <Banner tone="success">{notice}</Banner> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
@@ -245,15 +250,20 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
           </div>
           <div className="mt-4 space-y-2">
             {entries.length === 0 ? (
-              <EmptyState title="Keine Zeiteinträge" text="Erfassen Sie die erste Arbeitszeit oder passen Sie die Filter an." />
+              <EmptyState
+                icon={<Clock3 className="h-5 w-5" strokeWidth={1.8} />}
+                title="Keine Zeiteinträge"
+                text="Erfassen Sie die erste Arbeitszeit oder passen Sie die Filter an."
+                action={
+                  <Button onClick={startCreate}>
+                    <Plus className="h-4 w-4" strokeWidth={1.8} />
+                    Neuer Zeiteintrag
+                  </Button>
+                }
+              />
             ) : (
               entries.map((entry) => (
-                <div
-                  key={entry.id}
-                  className={`rounded-xl border px-3 py-3 ${
-                    selected?.id === entry.id ? 'border-accent bg-accent/5' : 'border-line bg-white'
-                  }`}
-                >
+                <ListRow key={entry.id} selected={selected?.id === entry.id}>
                   <div className="flex items-start gap-3">
                     {entry.billable && !entry.billedInvoiceId ? (
                       <input
@@ -278,7 +288,13 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                       </p>
                     </button>
                   </div>
-                </div>
+                  <div className="mt-2 pl-7">
+                    <StatusBadge
+                      status={entry.billedInvoiceId ? 'billed' : 'unbilled'}
+                      label={entry.billedInvoiceId ? 'Abgerechnet' : 'Offen'}
+                    />
+                  </div>
+                </ListRow>
               ))
             )}
           </div>
@@ -317,7 +333,11 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
         </Card>
         <Card>
           {selectedId === null ? (
-            <EmptyState title="Kein Zeiteintrag ausgewählt" text="Wählen Sie links einen Eintrag oder legen Sie einen neuen an." />
+            <EmptyState
+              icon={<Clock3 className="h-5 w-5" strokeWidth={1.8} />}
+              title="Kein Zeiteintrag ausgewählt"
+              text="Wählen Sie links einen Eintrag oder legen Sie einen neuen an."
+            />
           ) : (
             <form
               className="space-y-5"
@@ -443,6 +463,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
               <div className="flex flex-wrap gap-2">
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
+                    <Save className="h-4 w-4" strokeWidth={1.8} />
                     Speichern
                   </Button>
                 ) : null}
