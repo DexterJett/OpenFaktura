@@ -54,7 +54,8 @@ Die Einstellungen schalten optionale Module frei. Die Seitenleiste und die Über
 | MVP Belege | Aufträge, Rechnungen, Teilrechnungen, Gutschriften, PDF, QR-Rechnung |
 | MVP Folgebelege | Angebote, wiederkehrende Rechnungen, Mahnwesen |
 | MVP Einsatz und Finanzen | Zeiterfassung, Arbeitsrapporte, Ausgaben, Einnahmen-Übersicht |
-| UI & UX Politur (dieser Stand) | Icons, Status-Badges, Hell/Dunkel, Toasts, Übergänge und optionale Feier-Effekte |
+| UI & UX Politur | Icons, Status-Badges, Hell/Dunkel, Toasts, Übergänge und optionale Feier-Effekte |
+| Einklappbare Adresse (dieser Stand) | Kompakte Adresszeile in Rechnungen, Angeboten, Aufträgen, Vorlagen und Rapporten |
 
 ## Backup
 
