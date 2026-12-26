@@ -52,6 +52,7 @@ npm run dist:win
 - Einfache Einnahmen-Übersicht mit Zeitraum, Kennzahlen, Monatsbalken, MWST-Saldo und CSV-Export
 - Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module und Backup
 - Helle und dunkle Darstellung, Status-Badges, Toasts sowie optionale Effekte und Animationen
+- Einklappbare Adresse in den Belegeditoren, damit Leistungen, Stunden und Totale ohne Scrollen sichtbar bleiben
 
 ## Datenbankwahl
 

@@ -17,6 +17,7 @@ import {
   type InvoiceStatus,
   type QrBillReadiness
 } from '@shared/types'
+import { CollapsibleAddressSection } from '../components/CollapsibleAddressSection'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { triggerCelebration } from '../components/CelebrationEffect'
 import { StatusBadge } from '../components/StatusBadge'
@@ -362,81 +363,87 @@ export function InvoicesPage({
                   />
                 </Field>
               </div>
-              <div>
-                <h2 className="mb-3 text-sm font-semibold">Rechnungsadresse</h2>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Name">
-                    <Input
-                      disabled={locked}
-                      value={form.billingName}
-                      onChange={(event) => updateField('billingName', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Strasse">
-                    <Input
-                      disabled={locked}
-                      value={form.billingStreet}
-                      onChange={(event) => updateField('billingStreet', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="PLZ">
-                    <Input
-                      disabled={locked}
-                      value={form.billingZip}
-                      onChange={(event) => updateField('billingZip', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Ort">
-                    <Input
-                      disabled={locked}
-                      value={form.billingCity}
-                      onChange={(event) => updateField('billingCity', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Land">
-                    <Input
-                      disabled={locked}
-                      value={form.billingCountry}
-                      onChange={(event) => updateField('billingCountry', event.target.value)}
-                    />
-                  </Field>
-                </div>
-              </div>
-              <div>
-                <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Strasse">
-                    <Input
-                      disabled={locked}
-                      value={form.siteStreet}
-                      onChange={(event) => updateField('siteStreet', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="PLZ">
-                    <Input
-                      disabled={locked}
-                      value={form.siteZip}
-                      onChange={(event) => updateField('siteZip', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Ort">
-                    <Input
-                      disabled={locked}
-                      value={form.siteCity}
-                      onChange={(event) => updateField('siteCity', event.target.value)}
-                    />
-                  </Field>
-                  <div className="md:col-span-2">
-                    <Field label="Objekt-Hinweise">
-                      <Textarea
+              <CollapsibleAddressSection
+                resetKey={selectedId ?? 'none'}
+                customerId={form.customerId}
+                address={form}
+              >
+                <div>
+                  <h2 className="mb-3 text-sm font-semibold">Rechnungsadresse</h2>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <Field label="Name">
+                      <Input
                         disabled={locked}
-                        value={form.siteNotes}
-                        onChange={(event) => updateField('siteNotes', event.target.value)}
+                        value={form.billingName}
+                        onChange={(event) => updateField('billingName', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Strasse">
+                      <Input
+                        disabled={locked}
+                        value={form.billingStreet}
+                        onChange={(event) => updateField('billingStreet', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="PLZ">
+                      <Input
+                        disabled={locked}
+                        value={form.billingZip}
+                        onChange={(event) => updateField('billingZip', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Ort">
+                      <Input
+                        disabled={locked}
+                        value={form.billingCity}
+                        onChange={(event) => updateField('billingCity', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Land">
+                      <Input
+                        disabled={locked}
+                        value={form.billingCountry}
+                        onChange={(event) => updateField('billingCountry', event.target.value)}
                       />
                     </Field>
                   </div>
                 </div>
-              </div>
+                <div>
+                  <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <Field label="Strasse">
+                      <Input
+                        disabled={locked}
+                        value={form.siteStreet}
+                        onChange={(event) => updateField('siteStreet', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="PLZ">
+                      <Input
+                        disabled={locked}
+                        value={form.siteZip}
+                        onChange={(event) => updateField('siteZip', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Ort">
+                      <Input
+                        disabled={locked}
+                        value={form.siteCity}
+                        onChange={(event) => updateField('siteCity', event.target.value)}
+                      />
+                    </Field>
+                    <div className="md:col-span-2">
+                      <Field label="Objekt-Hinweise">
+                        <Textarea
+                          disabled={locked}
+                          value={form.siteNotes}
+                          onChange={(event) => updateField('siteNotes', event.target.value)}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+                </div>
+              </CollapsibleAddressSection>
               <LineItemsEditor
                 items={form.items}
                 catalog={catalog}

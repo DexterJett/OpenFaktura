@@ -13,6 +13,7 @@ import {
   type WorkReportKind,
   type WorkReportStatus
 } from '@shared/types'
+import { CollapsibleAddressSection } from '../components/CollapsibleAddressSection'
 import { QuantityInput } from '../components/QuantityInput'
 import { StatusBadge } from '../components/StatusBadge'
 import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
@@ -382,41 +383,48 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                   />
                 </Field>
               </div>
-              <div>
-                <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Strasse">
-                    <Input
-                      disabled={locked}
-                      value={form.siteStreet}
-                      onChange={(event) => updateField('siteStreet', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="PLZ">
-                    <Input
-                      disabled={locked}
-                      value={form.siteZip}
-                      onChange={(event) => updateField('siteZip', event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Ort">
-                    <Input
-                      disabled={locked}
-                      value={form.siteCity}
-                      onChange={(event) => updateField('siteCity', event.target.value)}
-                    />
-                  </Field>
-                  <div className="md:col-span-2">
-                    <Field label="Objekt-Hinweise">
-                      <Textarea
+              <CollapsibleAddressSection
+                resetKey={selectedId ?? 'none'}
+                customerId={form.customerId}
+                address={form}
+                includeBilling={false}
+              >
+                <div>
+                  <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <Field label="Strasse">
+                      <Input
                         disabled={locked}
-                        value={form.siteNotes}
-                        onChange={(event) => updateField('siteNotes', event.target.value)}
+                        value={form.siteStreet}
+                        onChange={(event) => updateField('siteStreet', event.target.value)}
                       />
                     </Field>
+                    <Field label="PLZ">
+                      <Input
+                        disabled={locked}
+                        value={form.siteZip}
+                        onChange={(event) => updateField('siteZip', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Ort">
+                      <Input
+                        disabled={locked}
+                        value={form.siteCity}
+                        onChange={(event) => updateField('siteCity', event.target.value)}
+                      />
+                    </Field>
+                    <div className="md:col-span-2">
+                      <Field label="Objekt-Hinweise">
+                        <Textarea
+                          disabled={locked}
+                          value={form.siteNotes}
+                          onChange={(event) => updateField('siteNotes', event.target.value)}
+                        />
+                      </Field>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </CollapsibleAddressSection>
               <Field label="Zusammenfassung">
                 <Textarea
                   disabled={locked}
