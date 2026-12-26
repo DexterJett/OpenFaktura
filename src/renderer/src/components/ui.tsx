@@ -46,9 +46,9 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost' }) {
   const styles = {
-    primary: 'bg-accent text-white hover:bg-accent-dark',
+    primary: 'bg-accent-fill text-white hover:bg-accent-fill-hover',
     secondary: 'border border-line bg-control text-ink hover:bg-paper',
-    danger: 'bg-warn text-white hover:opacity-90',
+    danger: 'bg-warn-fill text-white hover:opacity-90',
     ghost: 'text-muted hover:bg-paper hover:text-ink'
   }[variant]
 

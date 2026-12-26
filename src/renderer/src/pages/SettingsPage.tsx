@@ -134,7 +134,7 @@ export function SettingsPage({
           <button
             key={item.id}
             className={`rounded-full px-3 py-1.5 text-sm transition ${
-              tab === item.id ? 'bg-accent text-white' : 'border border-line bg-control text-ink hover:bg-paper'
+              tab === item.id ? 'bg-accent-fill text-white' : 'border border-line bg-control text-ink hover:bg-paper'
             }`}
             onClick={() => {
               setTab(item.id)
