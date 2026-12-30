@@ -79,5 +79,10 @@ export const IpcChannels = {
   revenueExportCsv: 'revenue:export-csv',
   dashboardStats: 'dashboard:stats',
   backupExport: 'backup:export',
-  backupImport: 'backup:import'
+  backupImport: 'backup:import',
+  updatesGetState: 'updates:get-state',
+  updatesCheck: 'updates:check',
+  updatesDownload: 'updates:download',
+  updatesInstall: 'updates:install',
+  updatesState: 'updates:state'
 } as const

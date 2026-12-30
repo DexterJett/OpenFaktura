@@ -144,6 +144,19 @@ const api: OpenFakturaApi = {
   backup: {
     export: () => ipcRenderer.invoke(IpcChannels.backupExport),
     import: () => ipcRenderer.invoke(IpcChannels.backupImport)
+  },
+  updates: {
+    getState: () => ipcRenderer.invoke(IpcChannels.updatesGetState),
+    check: () => ipcRenderer.invoke(IpcChannels.updatesCheck),
+    download: () => ipcRenderer.invoke(IpcChannels.updatesDownload),
+    install: () => ipcRenderer.invoke(IpcChannels.updatesInstall),
+    onState: (listener) => {
+      const wrapped = (_event: unknown, state: Parameters<typeof listener>[0]) => listener(state)
+      ipcRenderer.on(IpcChannels.updatesState, wrapped)
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.updatesState, wrapped)
+      }
+    }
   }
 }
 

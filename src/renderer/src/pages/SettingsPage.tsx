@@ -12,6 +12,7 @@ import {
   type VatRate
 } from '@shared/types'
 import { DatabaseBackup, Save } from 'lucide-react'
+import { AboutUpdatesCard } from '../components/AboutUpdatesCard'
 import { Banner, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
 import { errorMessage } from '../lib/errors'
 import { useEffectsPreference } from '../hooks/useEffectsPreference'
@@ -26,7 +27,8 @@ const TABS = [
   { id: 'modules', label: 'Module' },
   { id: 'dunning', label: 'Mahnwesen' },
   { id: 'appearance', label: 'Darstellung' },
-  { id: 'backup', label: 'Backup' }
+  { id: 'backup', label: 'Backup' },
+  { id: 'about', label: 'Über / Updates' }
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -118,9 +120,9 @@ export function SettingsPage({
     <div>
       <PageHeader
         title="Einstellungen"
-        subtitle="Firmendaten, Bankverbindung, MWST, Nummernkreise, Module, Darstellung und lokale Sicherung."
+        subtitle="Firmendaten, Bankverbindung, MWST, Nummernkreise, Module, Darstellung, Sicherung und Updates."
         actions={
-          tab !== 'backup' && tab !== 'appearance' ? (
+          tab !== 'backup' && tab !== 'appearance' && tab !== 'about' ? (
             <Button onClick={() => void save()}>
               <Save className="h-4 w-4" strokeWidth={1.8} />
               Speichern
@@ -553,6 +555,8 @@ export function SettingsPage({
           </div>
         </Card>
       ) : null}
+
+      {tab === 'about' ? <AboutUpdatesCard /> : null}
     </div>
   )
 }
