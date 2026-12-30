@@ -41,6 +41,7 @@ import type {
   RevenueOverview,
   RevenuePeriodQuery
 } from './types'
+import type { UpdateState } from './updates'
 
 export interface OpenFakturaApi {
   settings: {
@@ -151,5 +152,12 @@ export interface OpenFakturaApi {
   backup: {
     export: () => Promise<BackupResult>
     import: () => Promise<BackupResult>
+  }
+  updates: {
+    getState: () => Promise<UpdateState>
+    check: () => Promise<UpdateState>
+    download: () => Promise<UpdateState>
+    install: () => Promise<UpdateState>
+    onState: (listener: (state: UpdateState) => void) => () => void
   }
 }

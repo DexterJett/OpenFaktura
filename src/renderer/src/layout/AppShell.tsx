@@ -20,6 +20,7 @@ import {
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { AppSettings, FeatureToggles } from '@shared/types'
 import { themeLabel } from '@shared/ui/theme'
+import { UpdateBanner } from '../components/UpdateBanner'
 import { useTheme } from '../theme/ThemeProvider'
 
 interface NavItem {
@@ -110,6 +111,7 @@ export function AppShell({ settings }: { settings: AppSettings }) {
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto px-8 py-7">
+        <UpdateBanner />
         <div key={location.pathname} className="page-enter">
           <Outlet />
         </div>

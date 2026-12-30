@@ -6,7 +6,22 @@ Die Oberfläche ist auf Deutsch. Firmendaten, MWST, Nummernkreise und optionale 
 
 **English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. The MVP now covers quotes, orders, invoices, recurring invoices, dunning, PDF/QR bills, time tracking, work reports, expenses, and a simple revenue overview.
 
-## Voraussetzungen
+## Download & Installation
+
+Die fertige Windows-Version steht auf der GitHub-Releases-Seite:
+[https://github.com/DexterJett/OpenFaktura/releases/latest](https://github.com/DexterJett/OpenFaktura/releases/latest)
+
+1. Die Datei `OpenFaktura-Setup-x.y.z.exe` herunterladen.
+2. Die Setup-Datei doppelklicken und dem Installationsassistenten folgen. Desktop- und Startmenü-Verknüpfungen werden angelegt; das Installationsverzeichnis lässt sich wählen.
+3. OpenFaktura über das Desktop- oder Startmenü-Symbol starten.
+
+Der Installer ist noch nicht code-signiert. Windows SmartScreen kann deshalb **„Der Computer wurde durch Windows geschützt“** anzeigen. In diesem Fall auf **„Weitere Informationen“** und danach auf **„Trotzdem ausführen“** klicken.
+
+Die Fachdaten liegen lokal im Windows-Benutzerprofil unter `%APPDATA%\OpenFaktura\`: die Datenbank `openfaktura.db` und der Ordner `receipts` für Ausgabenbelege. Eine Deinstallation löscht diese Daten nicht.
+
+Nur die Erstinstallation läuft über die Setup-Datei. Spätere Updates kommen direkt in der App: OpenFaktura sucht beim Start im Hintergrund nach einer neueren Version und zeigt dann den Hinweis **„Version X.Y.Z verfügbar“**. Mit **„Jetzt aktualisieren“** wird das Update geladen, mit **„Neu starten & installieren“** übernommen. Unter **Einstellungen → Über / Updates** lässt sich die Prüfung auch manuell starten. Ohne Zustimmung wird nichts installiert.
+
+## Voraussetzungen für die Entwicklung
 
 - Windows 10/11 (Entwicklung und Zielplattform)
 - Node.js 22 oder neuer
@@ -34,6 +49,14 @@ npm run dist:win
 
 `npm run dist:win` erzeugt einen NSIS-Installer im Ordner `release`.
 
+## Release erzeugen
+
+1. Die Versionsnummer in `package.json` bei Bedarf anheben.
+2. Einen Tag `vX.Y.Z` setzen und pushen, zum Beispiel `v0.1.0`. Die CI übernimmt die Tag-Version in den Installer-Namen `OpenFaktura-Setup-X.Y.Z.exe`.
+3. Der Release-Workflow baut den Windows-Installer und lädt `OpenFaktura-Setup-X.Y.Z.exe`, die zugehörige `.blockmap` und `latest.yml` in das GitHub Release. Diese Dateien braucht die App für In-App-Updates.
+
+Ein manueller Lauf über **Actions → Release → Run workflow** ohne Tag legt den Installer nur als Workflow-Artefakt ab.
+
 ## Was in diesem Stand funktioniert
 
 - Übersicht mit Live-Zählern für Kunden, Angebote, Aufträge, offene und überfällige Rechnungen, fällige Vorlagen, Mahnbedarf, offene Stunden, Rapporte und Ausgaben
@@ -53,6 +76,7 @@ npm run dist:win
 - Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module und Backup
 - Helle und dunkle Darstellung, Status-Badges, Toasts sowie optionale Effekte und Animationen
 - Einklappbare Adresse in den Belegeditoren, damit Leistungen, Stunden und Totale ohne Scrollen sichtbar bleiben
+- Windows-Installer über GitHub Releases und In-App-Updates nach der Erstinstallation
 
 ## Datenbankwahl
 

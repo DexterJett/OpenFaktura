@@ -3,6 +3,7 @@ productName: OpenFaktura
 copyright: Copyright © 2026 OpenFaktura Contributors
 directories:
   output: release
+  buildResources: build
 files:
   - out/**/*
   - package.json
@@ -12,9 +13,27 @@ asarUnpack:
   - node_modules/pdfkit/**
   - node_modules/swissqrbill/**
   - node_modules/svg-engine/**
+extraResources:
+  - from: node_modules/sql.js/dist
+    to: sqljs
+    filter:
+      - sql-wasm.wasm
+      - sql-wasm.js
+  - from: build/icon.ico
+    to: icon.ico
+  - from: build/icon.png
+    to: icon.png
 npmRebuild: false
 nodeGypRebuild: false
+forceCodeSigning: false
+publish:
+  provider: github
+  owner: DexterJett
+  repo: OpenFaktura
+  releaseType: release
 win:
+  icon: build/icon.ico
+  verifyUpdateCodeSignature: false
   target:
     - target: nsis
       arch:
@@ -22,15 +41,25 @@ win:
   artifactName: OpenFaktura-Setup-${version}.${ext}
 nsis:
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
+  createStartMenuShortcut: true
   shortcutName: OpenFaktura
+  uninstallDisplayName: OpenFaktura
+  deleteAppDataOnUninstall: false
+  language: "1031"
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
 linux:
+  icon: build/icon.png
   target:
     - AppImage
     - deb
   category: Office
 mac:
+  icon: build/icon.png
   target:
     - dmg
   category: public.app-category.business

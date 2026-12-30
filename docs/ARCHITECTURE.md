@@ -25,7 +25,7 @@ Main (Electron)
 
 Gewählt wurde **sql.js** (SQLite als WebAssembly). Native Module wie `better-sqlite3` brauchen unter Windows und in CI einen Rebuild gegen die Electron-ABI. sql.js läuft ohne Compiler, ohne `electron-rebuild` und lässt sich mit `electron-builder` paketieren. Die WASM-Datei wird aus dem ASAR ausgepackt.
 
-Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Nach Schreibzugriffen wird der Speicherstand auf die Platte geschrieben. Ausgabenbelege liegen zusätzlich unter `userData/receipts` und als Base64 in der Datenbank, damit der JSON-Backup vollständig bleibt.
+Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Nach Schreibzugriffen wird der Speicherstand auf die Platte geschrieben. Ausgabenbelege liegen zusätzlich unter `userData/receipts` und als Base64 in der Datenbank, damit der JSON-Backup vollständig bleibt. Im Windows-Paket liegt die sql.js-WASM-Datei zusätzlich unter `resources/sqljs`, damit die installierte App die Datenbank öffnen kann.
 
 ### Tabellen in diesem Stand
 
@@ -67,3 +67,5 @@ Der Export schreibt ein JSON mit Metadaten und allen Tabellen. Die Wiederherstel
 - Produktion: `electron-vite build`
 - Windows-Installer: `electron-builder` mit NSIS
 - CI: Typecheck, Vitest, Production Build
+- Release: Tag `v*` baut den NSIS-Installer und veröffentlicht ihn zusammen mit `latest.yml` und `.blockmap` auf GitHub Releases
+- Updates: `electron-updater` prüft öffentliche GitHub Releases; Download und Installation starten nur nach Bestätigung in der App

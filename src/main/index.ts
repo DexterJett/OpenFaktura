@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { AppDatabase } from './db/database'
 import { registerIpcHandlers } from './ipc'
+import { registerUpdateHandlers, startSilentUpdateCheck } from './updates'
 
 function resolvePreloadPath(): string {
   const candidates = [
@@ -10,6 +11,16 @@ function resolvePreloadPath(): string {
     join(__dirname, '../preload/index.js')
   ]
   return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]
+}
+
+function resolveAppIcon(): string | undefined {
+  const candidates = [
+    join(process.resourcesPath ?? '', 'icon.ico'),
+    join(process.resourcesPath ?? '', 'icon.png'),
+    join(__dirname, '../../build/icon.ico'),
+    join(__dirname, '../../build/icon.png')
+  ]
+  return candidates.find((candidate) => candidate && existsSync(candidate))
 }
 
 let mainWindow: BrowserWindow | null = null
@@ -24,6 +35,7 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     title: 'OpenFaktura',
+    icon: resolveAppIcon(),
     backgroundColor: '#f4f1ea',
     webPreferences: {
       preload: resolvePreloadPath(),
@@ -53,7 +65,9 @@ app.whenReady().then(async () => {
   const dbPath = join(app.getPath('userData'), 'openfaktura.db')
   database = await AppDatabase.open(dbPath)
   registerIpcHandlers(database, () => mainWindow, app.getVersion(), app.getPath('userData'))
+  registerUpdateHandlers(() => mainWindow)
   createWindow()
+  startSilentUpdateCheck()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

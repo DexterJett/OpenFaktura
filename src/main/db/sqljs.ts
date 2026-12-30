@@ -17,6 +17,7 @@ export function resolveSqlJsDistDir(): string {
 
   if (process.resourcesPath) {
     const packaged = firstExistingDist([
+      join(process.resourcesPath, 'sqljs'),
       join(process.resourcesPath, 'app.asar.unpacked', 'node_modules', 'sql.js', 'dist'),
       join(process.resourcesPath, 'app', 'node_modules', 'sql.js', 'dist')
     ])
