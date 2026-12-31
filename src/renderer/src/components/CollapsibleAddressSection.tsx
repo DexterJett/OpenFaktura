@@ -6,6 +6,7 @@ import {
   shouldStartAddressExpanded,
   type DocumentAddressFields
 } from '@shared/ui/addressSummary'
+import { useI18n } from '../i18n/I18nProvider'
 
 export function CollapsibleAddressSection({
   resetKey,
@@ -20,6 +21,7 @@ export function CollapsibleAddressSection({
   includeBilling?: boolean
   children: ReactNode
 }) {
+  const { t } = useI18n()
   const panelId = useId()
   const summary = buildAddressSummary(address, { includeBilling })
   const [expanded, setExpanded] = useState(() => shouldStartAddressExpanded(address, { includeBilling }))
@@ -65,7 +67,7 @@ export function CollapsibleAddressSection({
           <MapPin className="h-4 w-4" strokeWidth={1.8} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-medium uppercase tracking-wide text-muted">Adresse</span>
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">{t('common.address')}</span>
           <span className={`mt-0.5 block truncate text-sm ${summary.empty ? 'text-muted' : 'text-ink'}`}>
             {summary.text}
           </span>

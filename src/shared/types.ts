@@ -1,3 +1,5 @@
+import type { AppLocale, CustomerDocumentLanguage, UiLanguageSetting } from './i18n/locales'
+
 export type CurrencyCode = 'CHF' | 'EUR'
 export type VatMode = 'vat_liable' | 'not_vat_liable'
 export type CatalogItemType = 'service' | 'product' | 'text'
@@ -108,6 +110,8 @@ export interface AppSettings {
   numberRanges: Record<NumberRangeKey, NumberRange>
   features: FeatureToggles
   dunning: DunningSettings
+  uiLanguage: UiLanguageSetting
+  documentLanguage: AppLocale
 }
 
 export interface Customer {
@@ -126,11 +130,14 @@ export interface Customer {
   siteCity: string
   siteNotes: string
   notes: string
+  documentLanguage: CustomerDocumentLanguage
   createdAt: string
   updatedAt: string
 }
 
-export type CustomerInput = Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>
+export type CustomerInput = Omit<Customer, 'id' | 'createdAt' | 'updatedAt' | 'documentLanguage'> & {
+  documentLanguage?: CustomerDocumentLanguage
+}
 
 export interface CatalogItem {
   id: number
@@ -234,6 +241,7 @@ export interface Invoice {
   grandTotal: number
   qrReference: string
   notes: string
+  documentLanguage: AppLocale
   items: DocumentLineItem[]
   createdAt: string
   updatedAt: string
@@ -259,6 +267,7 @@ export interface InvoiceInput {
   status: InvoiceStatus
   currency: CurrencyCode
   notes: string
+  documentLanguage?: AppLocale
   items: DocumentLineItemInput[]
 }
 
@@ -296,6 +305,7 @@ export interface Quote {
   vatTotal: number
   grandTotal: number
   notes: string
+  documentLanguage: AppLocale
   convertedOrderId: number | null
   convertedInvoiceId: number | null
   items: DocumentLineItem[]
@@ -319,6 +329,7 @@ export interface QuoteInput {
   status: QuoteStatus
   currency: CurrencyCode
   notes: string
+  documentLanguage?: AppLocale
   items: DocumentLineItemInput[]
 }
 
@@ -500,6 +511,7 @@ export interface WorkReport {
   signedByCustomer: string
   signedByStaff: string
   status: WorkReportStatus
+  documentLanguage: AppLocale
   items: WorkReportItem[]
   createdAt: string
   updatedAt: string
@@ -525,6 +537,7 @@ export interface WorkReportInput {
   signedByCustomer: string
   signedByStaff: string
   status: WorkReportStatus
+  documentLanguage?: AppLocale
   items: WorkReportItemInput[]
 }
 

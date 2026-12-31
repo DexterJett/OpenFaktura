@@ -1,6 +1,8 @@
+import { t } from '../i18n'
 import type { RevenueOverview, RevenuePeriodPreset, RevenuePeriodQuery } from '../types'
 import { isIsoDate, todayIsoDate } from './dates'
 import { formatCsvNumber, toCsv } from './csv'
+import { fail } from '../i18n/fail'
 
 export interface ResolvedRevenuePeriod {
   preset: RevenuePeriodPreset
@@ -24,10 +26,10 @@ export function resolveRevenuePeriod(query: RevenuePeriodQuery, fallbackToday = 
     const fromDate = query.fromDate?.trim() ?? ''
     const toDate = query.toDate?.trim() ?? ''
     if (!isIsoDate(fromDate) || !isIsoDate(toDate)) {
-      throw new Error('Bitte einen gültigen Zeitraum angeben.')
+      fail('errors.periodInvalid')
     }
     if (fromDate > toDate) {
-      throw new Error('Das Startdatum darf nicht nach dem Enddatum liegen.')
+      fail('errors.periodOrder')
     }
     return { preset: 'custom', fromDate, toDate }
   }
@@ -84,42 +86,41 @@ export function monthsInRange(fromDate: string, toDate: string): string[] {
 
 export function monthLabelDe(month: string): string {
   const [year, monthNumber] = month.split('-')
-  const labels = [
-    'Januar',
-    'Februar',
-    'März',
-    'April',
-    'Mai',
-    'Juni',
-    'Juli',
-    'August',
-    'September',
-    'Oktober',
-    'November',
-    'Dezember'
-  ]
-  return `${labels[Number(monthNumber) - 1] ?? month} ${year}`
+  const key = `labels.months.${Number(monthNumber)}` as
+    | 'labels.months.1'
+    | 'labels.months.2'
+    | 'labels.months.3'
+    | 'labels.months.4'
+    | 'labels.months.5'
+    | 'labels.months.6'
+    | 'labels.months.7'
+    | 'labels.months.8'
+    | 'labels.months.9'
+    | 'labels.months.10'
+    | 'labels.months.11'
+    | 'labels.months.12'
+  return `${t(key)} ${year}`
 }
 
 export function revenueOverviewToCsv(overview: RevenueOverview): string {
   const summary = toCsv(
-    ['Kennzahl', 'Wert'],
+    [t('csv.metric'), t('csv.value')],
     [
-      ['Zeitraum von', overview.fromDate],
-      ['Zeitraum bis', overview.toDate],
-      ['Bezahlte Einnahmen', formatCsvNumber(overview.paidRevenue)],
-      ['Offene Forderungen', formatCsvNumber(overview.openReceivables)],
-      ['Überfällige Forderungen', formatCsvNumber(overview.overdueReceivables)],
-      ['Ausgaben', formatCsvNumber(overview.expenses)],
-      ['Netto-Überschuss', formatCsvNumber(overview.netBalance)],
-      ['Eingenommene MWST', formatCsvNumber(overview.collectedVat)],
-      ['Vorsteuer', formatCsvNumber(overview.inputVat)],
-      ['MWST-Saldo', formatCsvNumber(overview.vatPayable)]
+      [t('csv.periodFrom'), overview.fromDate],
+      [t('csv.periodTo'), overview.toDate],
+      [t('csv.paidRevenue'), formatCsvNumber(overview.paidRevenue)],
+      [t('csv.openReceivables'), formatCsvNumber(overview.openReceivables)],
+      [t('csv.overdueReceivables'), formatCsvNumber(overview.overdueReceivables)],
+      [t('csv.expenses'), formatCsvNumber(overview.expenses)],
+      [t('csv.netBalance'), formatCsvNumber(overview.netBalance)],
+      [t('csv.collectedVat'), formatCsvNumber(overview.collectedVat)],
+      [t('csv.inputVat'), formatCsvNumber(overview.inputVat)],
+      [t('csv.vatBalance'), formatCsvNumber(overview.vatPayable)]
     ]
   )
 
   const months = toCsv(
-    ['Monat', 'Einnahmen', 'Ausgaben', 'Saldo'],
+    [t('csv.month'), t('csv.income'), t('csv.expenses'), t('csv.balance')],
     overview.months.map((row) => [
       row.label,
       formatCsvNumber(row.paidRevenue),

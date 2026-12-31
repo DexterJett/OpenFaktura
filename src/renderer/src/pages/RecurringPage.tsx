@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Repeat, Save } from 'lucide-react'
 import { applyCustomerToRecurring, emptyRecurringTemplate } from '@shared/domain/documents'
-import { formatDateDe, todayIsoDate } from '@shared/domain/dates'
+import { formatDate, todayIsoDate } from '@shared/domain/dates'
 import { isRecurringDue } from '@shared/domain/recurring'
 import {
-  RECURRING_INTERVAL_LABELS,
   type AppSettings,
   type CatalogItem,
   type CurrencyCode,
@@ -20,8 +19,10 @@ import { StatusBadge } from '../components/StatusBadge'
 import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
 import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
 export function RecurringPage({ settings }: { settings: AppSettings }) {
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const [templates, setTemplates] = useState<RecurringTemplate[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
@@ -112,11 +113,11 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.recurring.create(form)
         startEdit(created)
-        toast.success(`Vorlage „${created.title}“ wurde angelegt.`)
+        toast.success(t('recurring.created', { title: created.title }))
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.recurring.update(selectedId, form)
         startEdit(updated)
-        toast.success('Vorlage wurde gespeichert.')
+        toast.success(t('recurring.saved'))
       }
       await load()
     } catch (err) {
@@ -136,7 +137,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
       navigate('/rechnungen', {
         state: {
           invoiceId: invoice.id,
-          notice: `Rechnung ${invoice.invoiceNumber} wurde aus der Vorlage erstellt.`
+          notice: t('recurring.invoiceCreated', { number: invoice.invoiceNumber })
         }
       })
     } catch (err) {
@@ -150,8 +151,10 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
       await load()
       toast.success(
         result.generatedCount === 0
-          ? 'Es sind derzeit keine Vorlagen fällig.'
-          : `${result.generatedCount} Rechnung${result.generatedCount === 1 ? '' : 'en'} wurden erstellt.`
+          ? t('recurring.noneDue')
+          : result.generatedCount === 1
+            ? t('recurring.generated_one', { count: result.generatedCount })
+            : t('recurring.generated_other', { count: result.generatedCount })
       )
     } catch (err) {
       setError(errorMessage(err))
@@ -165,7 +168,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
     try {
       const updated = await window.openfaktura.recurring.setActive(selectedId, !selected.active)
       startEdit(updated)
-      toast.success(updated.active ? 'Vorlage ist wieder aktiv.' : 'Vorlage wurde pausiert.')
+      toast.success(updated.active ? t('recurring.reactivated') : t('recurring.pausedToast'))
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -173,14 +176,14 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
   }
 
   async function remove(): Promise<void> {
-    if (typeof selectedId !== 'number' || !window.confirm('Diese Vorlage wirklich löschen?')) {
+    if (typeof selectedId !== 'number' || !window.confirm(t('recurring.confirmDelete'))) {
       return
     }
     try {
       await window.openfaktura.recurring.delete(selectedId)
       setSelectedId(null)
       setForm(emptyRecurringTemplate(settings))
-      toast.success('Vorlage wurde gelöscht.')
+      toast.success(t('recurring.deleted'))
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -190,16 +193,16 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
   return (
     <div>
       <PageHeader
-        title="Wiederkehrende Rechnungen"
-        subtitle="Laufende Reinigungsverträge als Vorlage führen und fällige Rechnungen mit einem Klick erzeugen."
+        title={t('recurring.title')}
+        subtitle={t('recurring.subtitle')}
         actions={
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => void generateDue()}>
-              Fällige jetzt abrechnen
+              {t('recurring.billDueNow')}
             </Button>
             <Button onClick={startCreate}>
               <Plus className="h-4 w-4" strokeWidth={1.8} />
-              Neue Vorlage
+              {t('recurring.newTemplate')}
             </Button>
           </div>
         }
@@ -207,17 +210,16 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
       {error ? <Banner tone="error">{error}</Banner> : null}
       {dueCount > 0 ? (
         <Banner tone="info">
-          {dueCount} Vorlage{dueCount === 1 ? '' : 'n'} {dueCount === 1 ? 'ist' : 'sind'} fällig und können jetzt
-          abgerechnet werden.
+          {dueCount === 1 ? t('recurring.dueBanner_one', { count: dueCount }) : t('recurring.dueBanner_other', { count: dueCount })}
         </Banner>
       ) : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Suche">
+            <Field label={t('common.search')}>
               <Input
                 value={query}
-                placeholder="Titel, Kunde oder Objekt"
+                placeholder={t('recurring.searchPlaceholder')}
                 onChange={(event) => {
                   const value = event.target.value
                   setQuery(value)
@@ -225,7 +227,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                 }}
               />
             </Field>
-            <Field label="Status">
+            <Field label={t('common.status')}>
               <Select
                 value={activeFilter}
                 onChange={(event) => {
@@ -234,9 +236,9 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                   void load(query, value).catch((err: unknown) => setError(errorMessage(err)))
                 }}
               >
-                <option value="all">Alle</option>
-                <option value="active">Aktiv</option>
-                <option value="paused">Pausiert</option>
+                <option value="all">{t('common.all')}</option>
+                <option value="active">{t('recurring.active')}</option>
+                <option value="paused">{t('recurring.paused')}</option>
               </Select>
             </Field>
           </div>
@@ -244,12 +246,12 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
             {templates.length === 0 ? (
               <EmptyState
                 icon={<Repeat className="h-5 w-5" strokeWidth={1.8} />}
-                title="Keine Vorlagen"
-                text="Legen Sie eine wiederkehrende Rechnung für einen laufenden Vertrag an."
+                title={t('recurring.emptyTitle')}
+                text={t('recurring.emptyText')}
                 action={
                   <Button onClick={startCreate}>
                     <Plus className="h-4 w-4" strokeWidth={1.8} />
-                    Neue Vorlage
+                    {t('recurring.newTemplate')}
                   </Button>
                 }
               />
@@ -260,12 +262,11 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                   <ListRow key={template.id} selected={selected?.id === template.id} onClick={() => startEdit(template)}>
                     <div className="flex items-center justify-between gap-3">
                       <p className="font-medium">{template.title}</p>
-                      <StatusBadge status={template.active ? 'active' : 'paused'} label={template.active ? 'Aktiv' : 'Pausiert'} />
+                      <StatusBadge status={template.active ? 'active' : 'paused'} label={template.active ? t('recurring.active') : t('recurring.paused')} />
                     </div>
                     <p className="mt-1 text-sm text-muted">
-                      {template.customerName} · {RECURRING_INTERVAL_LABELS[template.interval]} · nächste Rechnung{' '}
-                      {formatDateDe(template.nextRunDate)}
-                      {due ? ' · fällig' : ''}
+                      {template.customerName} · {t(`labels.recurringInterval.${template.interval}`)} · {t('recurring.nextInvoice', { date: formatDate(template.nextRunDate, locale) })}
+                      {due ? t('recurring.dueSuffix') : ''}
                     </p>
                   </ListRow>
                 )
@@ -277,8 +278,8 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
           {selectedId === null ? (
             <EmptyState
               icon={<Repeat className="h-5 w-5" strokeWidth={1.8} />}
-              title="Keine Vorlage ausgewählt"
-              text="Wählen Sie links eine Vorlage oder legen Sie eine neue an."
+              title={t('recurring.noneSelectedTitle')}
+              text={t('recurring.noneSelectedText')}
             />
           ) : (
             <form
@@ -290,7 +291,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
             >
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="md:col-span-2">
-                  <Field label="Titel">
+                  <Field label={t('common.title')}>
                     <Input
                       required
                       value={form.title}
@@ -298,13 +299,13 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                     />
                   </Field>
                 </div>
-                <Field label="Kunde">
+                <Field label={t('common.customer')}>
                   <Select
                     required
                     value={form.customerId || ''}
                     onChange={(event) => onCustomerChange(Number(event.target.value))}
                   >
-                    <option value="">Kunde wählen</option>
+                    <option value="">{t('common.chooseCustomer')}</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.companyName}
@@ -312,40 +313,40 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                     ))}
                   </Select>
                 </Field>
-                <Field label="Intervall">
+                <Field label={t('recurring.interval')}>
                   <Select
                     value={form.interval}
                     onChange={(event) => updateField('interval', event.target.value as RecurringInterval)}
                   >
-                    {Object.entries(RECURRING_INTERVAL_LABELS).map(([value, label]) => (
+                    {(['weekly','biweekly','monthly','quarterly','yearly'] as RecurringInterval[]).map((value) => (
                       <option key={value} value={value}>
-                        {label}
+                        {t(`labels.recurringInterval.${value}`)}
                       </option>
                     ))}
                   </Select>
                 </Field>
-                <Field label="Startdatum">
+                <Field label={t('recurring.startDate')}>
                   <Input
                     type="date"
                     value={form.startDate}
                     onChange={(event) => updateField('startDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Nächste Rechnung">
+                <Field label={t('recurring.nextRunDate')}>
                   <Input
                     type="date"
                     value={form.nextRunDate}
                     onChange={(event) => updateField('nextRunDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Enddatum (optional)">
+                <Field label={t('recurring.endDateOptional')}>
                   <Input
                     type="date"
                     value={form.endDate}
                     onChange={(event) => updateField('endDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Währung">
+                <Field label={t('common.currency')}>
                   <Select
                     value={form.currency}
                     onChange={(event) => updateField('currency', event.target.value as CurrencyCode)}
@@ -362,7 +363,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                     checked={form.active}
                     onChange={(event) => updateField('active', event.target.checked)}
                   />
-                  Aktiv
+                  {t('recurring.active')}
                 </label>
                 <label className="flex items-center gap-2">
                   <input
@@ -370,7 +371,7 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                     checked={form.autoMarkOpen}
                     onChange={(event) => updateField('autoMarkOpen', event.target.checked)}
                   />
-                  Erzeugte Rechnung direkt als offen markieren
+                  {t('recurring.autoMarkOpen')}
                 </label>
               </div>
               <CollapsibleAddressSection
@@ -380,19 +381,19 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                 includeBilling={false}
               >
                 <div>
-                  <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
+                  <h2 className="mb-3 text-sm font-semibold">{t('common.siteAddress')}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Strasse">
+                    <Field label={t('common.street')}>
                       <Input value={form.siteStreet} onChange={(event) => updateField('siteStreet', event.target.value)} />
                     </Field>
-                    <Field label="PLZ">
+                    <Field label={t('common.zip')}>
                       <Input value={form.siteZip} onChange={(event) => updateField('siteZip', event.target.value)} />
                     </Field>
-                    <Field label="Ort">
+                    <Field label={t('common.city')}>
                       <Input value={form.siteCity} onChange={(event) => updateField('siteCity', event.target.value)} />
                     </Field>
                     <div className="md:col-span-2">
-                      <Field label="Objekt-Hinweise">
+                      <Field label={t('common.siteNotes')}>
                         <Textarea
                           value={form.siteNotes}
                           onChange={(event) => updateField('siteNotes', event.target.value)}
@@ -410,24 +411,24 @@ export function RecurringPage({ settings }: { settings: AppSettings }) {
                 currency={form.currency}
                 onChange={(items) => updateField('items', items)}
               />
-              <Field label="Notizen">
+              <Field label={t('common.notes')}>
                 <Textarea value={form.notes} onChange={(event) => updateField('notes', event.target.value)} />
               </Field>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={saving}>
                   <Save className="h-4 w-4" strokeWidth={1.8} />
-                  Speichern
+                  {t('common.save')}
                 </Button>
                 {typeof selectedId === 'number' ? (
                   <>
                     <Button type="button" variant="secondary" onClick={() => void generateOne()}>
-                      Jetzt Rechnung erstellen
+                      {t('recurring.generateNow')}
                     </Button>
                     <Button type="button" variant="secondary" onClick={() => void toggleActive()}>
-                      {selected?.active ? 'Pausieren' : 'Aktivieren'}
+                      {selected?.active ? t('recurring.pause') : t('recurring.activate')}
                     </Button>
                     <Button type="button" variant="danger" onClick={() => void remove()}>
-                      Löschen
+                      {t('common.delete')}
                     </Button>
                   </>
                 ) : null}

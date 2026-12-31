@@ -3,7 +3,6 @@ import { Plus } from 'lucide-react'
 import { formatMoney } from '@shared/domain/money'
 import { calculateDocumentTotals, emptyLineItem, lineFromCatalogItem } from '@shared/domain/documents'
 import {
-  CATALOG_TYPE_LABELS,
   DEFAULT_UNITS,
   type AppSettings,
   type CatalogItem,
@@ -13,6 +12,7 @@ import {
 } from '@shared/types'
 import { QuantityInput } from './QuantityInput'
 import { Button, Field, Input, Select } from './ui'
+import { useI18n } from '../i18n/I18nProvider'
 
 export function LineItemsEditor({
   items,
@@ -31,6 +31,7 @@ export function LineItemsEditor({
   disabled?: boolean
   onChange: (items: DocumentLineItemInput[]) => void
 }) {
+  const { t } = useI18n()
   const totals = calculateDocumentTotals(items, {
     vatMode,
     currency,
@@ -65,7 +66,7 @@ export function LineItemsEditor({
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-56 flex-1">
-          <Field label="Aus Katalog übernehmen">
+          <Field label={t('lineItems.fromCatalog')}>
             <Select
               disabled={disabled}
               defaultValue=""
@@ -74,10 +75,10 @@ export function LineItemsEditor({
                 event.target.value = ''
               }}
             >
-              <option value="">Leistung oder Produkt wählen</option>
+              <option value="">{t('lineItems.chooseCatalog')}</option>
               {catalog.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name} · {CATALOG_TYPE_LABELS[item.itemType]}
+                  {item.name} · {t(`labels.catalogType.${item.itemType}`)}
                 </option>
               ))}
             </Select>
@@ -90,19 +91,19 @@ export function LineItemsEditor({
           onClick={() => onChange([...items, emptyLineItem(vatMode === 'not_vat_liable' ? 0 : defaultRate(settings))])}
         >
           <Plus className="h-4 w-4" strokeWidth={1.8} />
-          Freie Position
+          {t('lineItems.freeItem')}
         </Button>
       </div>
 
       {items.length === 0 ? (
-        <p className="text-sm text-muted">Noch keine Positionen. Übernehmen Sie Katalogeinträge oder erfassen Sie freie Zeilen.</p>
+        <p className="text-sm text-muted">{t('lineItems.empty')}</p>
       ) : (
         <div className="space-y-3">
           {items.map((item, index) => (
             <div key={`${item.catalogItemId ?? 'free'}-${index}`} className="line-item-enter rounded-xl border border-line bg-control/40 p-3">
               <div className="grid gap-2 md:grid-cols-12">
                 <div className="md:col-span-2">
-                  <Field label="Typ">
+                  <Field label={t('common.type')}>
                     <Select
                       disabled={disabled}
                       value={item.itemType}
@@ -110,14 +111,14 @@ export function LineItemsEditor({
                         updateItem(index, { itemType: event.target.value as DocumentLineItemInput['itemType'] })
                       }
                     >
-                      <option value="service">Leistung</option>
-                      <option value="product">Produkt</option>
-                      <option value="text">Freitext</option>
+                      <option value="service">{t('labels.catalogTypeShort.service')}</option>
+                      <option value="product">{t('labels.catalogTypeShort.product')}</option>
+                      <option value="text">{t('labels.catalogTypeShort.text')}</option>
                     </Select>
                   </Field>
                 </div>
                 <div className="md:col-span-10">
-                  <Field label="Bezeichnung">
+                  <Field label={t('pdf.description')}>
                     <Input
                       disabled={disabled}
                       value={item.description}
@@ -126,7 +127,7 @@ export function LineItemsEditor({
                   </Field>
                 </div>
                 <div className="md:col-span-3">
-                  <Field label="Menge">
+                  <Field label={t('common.quantity')}>
                     <QuantityInput
                       disabled={disabled}
                       quantity={item.quantity}
@@ -136,7 +137,7 @@ export function LineItemsEditor({
                   </Field>
                 </div>
                 <div className="md:col-span-2">
-                  <Field label="Einheit">
+                  <Field label={t('common.unit')}>
                     <Select
                       disabled={disabled}
                       value={DEFAULT_UNITS.includes(item.unit as (typeof DEFAULT_UNITS)[number]) ? item.unit : '__custom'}
@@ -153,13 +154,13 @@ export function LineItemsEditor({
                           {unit}
                         </option>
                       ))}
-                      <option value="__custom">Eigene</option>
+                      <option value="__custom">{t('common.custom')}</option>
                     </Select>
                   </Field>
                 </div>
                 {!DEFAULT_UNITS.includes(item.unit as (typeof DEFAULT_UNITS)[number]) ? (
                   <div className="md:col-span-2">
-                    <Field label="Eigene Einheit">
+                    <Field label={t('common.customUnit')}>
                       <Input
                         disabled={disabled}
                         value={item.unit}
@@ -169,7 +170,7 @@ export function LineItemsEditor({
                   </div>
                 ) : null}
                 <div className="md:col-span-2">
-                  <Field label="Preis">
+                  <Field label={t('common.price')}>
                     <Input
                       disabled={disabled}
                       type="number"
@@ -180,7 +181,7 @@ export function LineItemsEditor({
                   </Field>
                 </div>
                 <div className="md:col-span-2">
-                  <Field label="MWST">
+                  <Field label={t('common.vat')}>
                     <Select
                       disabled={disabled || vatMode === 'not_vat_liable'}
                       value={String(item.vatRate)}
@@ -201,7 +202,7 @@ export function LineItemsEditor({
                     disabled={disabled}
                     onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}
                   >
-                    Entfernen
+                    {t('common.remove')}
                   </Button>
                 </div>
               </div>
@@ -212,21 +213,21 @@ export function LineItemsEditor({
 
       <div className={`rounded-xl bg-paper px-3 py-3 text-sm ${pulseTotal ? 'total-pulse' : ''}`}>
         {vatMode === 'not_vat_liable' ? (
-          <p className="mb-2 text-muted">Nicht MWST-pflichtig. Es wird keine MWST berechnet.</p>
+          <p className="mb-2 text-muted">{t('lineItems.notVatLiable')}</p>
         ) : (
           totals.vatByRate.map((bucket) => (
             <div key={bucket.rate} className="flex justify-between text-muted">
-              <span>MWST {bucket.rate.toFixed(1)}%</span>
+              <span>{t('lineItems.vatLine', { rate: bucket.rate.toFixed(1) })}</span>
               <span>{formatMoney(bucket.vat, currency)}</span>
             </div>
           ))
         )}
         <div className="mt-1 flex justify-between">
-          <span>Netto</span>
+          <span>{t('common.net')}</span>
           <span>{formatMoney(totals.net, currency)}</span>
         </div>
         <div className="flex justify-between font-semibold">
-          <span>Total</span>
+          <span>{t('common.total')}</span>
           <span>{formatMoney(totals.payable, currency)}</span>
         </div>
       </div>

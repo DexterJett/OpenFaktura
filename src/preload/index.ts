@@ -31,6 +31,9 @@ const api: OpenFakturaApi = {
     get: () => ipcRenderer.invoke(IpcChannels.settingsGet),
     update: (settings: AppSettings) => ipcRenderer.invoke(IpcChannels.settingsUpdate, settings)
   },
+  locale: {
+    getSystem: () => ipcRenderer.invoke(IpcChannels.localeGetSystem)
+  },
   customers: {
     list: (query?: string) => ipcRenderer.invoke(IpcChannels.customersList, query),
     get: (id: number) => ipcRenderer.invoke(IpcChannels.customersGet, id),

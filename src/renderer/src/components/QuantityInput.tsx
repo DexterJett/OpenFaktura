@@ -5,6 +5,7 @@ import {
   isHourUnit
 } from '@shared/domain/quantity'
 import { Input } from './ui'
+import { useI18n } from '../i18n/I18nProvider'
 
 const compactControlClass =
   'w-full min-w-0 rounded-xl border border-line bg-control px-2 py-2 text-center text-sm text-ink outline-none ring-accent/30 focus:ring-2'
@@ -46,6 +47,7 @@ function DurationInput({
   disabled?: boolean
   onChange: (quantity: number) => void
 }) {
+  const { t } = useI18n()
   const parsed = decimalHoursToHoursMinutes(quantity)
   const [hoursText, setHoursText] = useState(String(parsed.hours))
   const [minutesText, setMinutesText] = useState(String(parsed.minutes).padStart(2, '0'))
@@ -80,11 +82,11 @@ function DurationInput({
   return (
     <div className="flex items-center gap-1">
       <input
-        aria-label="Stunden"
+        aria-label={t('common.hours')}
         className={compactControlClass}
         disabled={disabled}
         inputMode="numeric"
-        placeholder="Std"
+        placeholder={t('common.hoursShort')}
         value={hoursText}
         onFocus={() => {
           hoursFocused.current = true
@@ -101,11 +103,11 @@ function DurationInput({
       />
       <span className="shrink-0 text-sm font-medium text-muted">:</span>
       <input
-        aria-label="Minuten (0–59)"
+        aria-label={t('common.minutes')}
         className={compactControlClass}
         disabled={disabled}
         inputMode="numeric"
-        placeholder="Min"
+        placeholder={t('common.minutesShort')}
         value={minutesText}
         onFocus={() => {
           minutesFocused.current = true

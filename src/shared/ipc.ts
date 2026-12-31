@@ -1,6 +1,7 @@
 export const IpcChannels = {
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
+  localeGetSystem: 'locale:get-system',
   customersList: 'customers:list',
   customersGet: 'customers:get',
   customersCreate: 'customers:create',

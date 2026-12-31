@@ -23,21 +23,22 @@ import {
   recurringItemsAsInput
 } from './db/recurringRepo'
 import { getSettings } from './db/settingsRepo'
+import { fail } from '../shared/i18n/fail'
 
 export function convertOrderToInvoice(db: AppDatabase, orderId: number): Invoice {
   const order = getOrder(db, orderId)
   if (!order) {
-    throw new Error('Auftrag wurde nicht gefunden.')
+    fail('errors.orderNotFound')
   }
   if (order.status === 'canceled') {
-    throw new Error('Stornierte Aufträge können nicht in eine Rechnung umgewandelt werden.')
+    fail('errors.orderCanceledInvoice')
   }
   if (order.status === 'invoiced') {
-    throw new Error('Dieser Auftrag wurde bereits abgerechnet.')
+    fail('errors.orderAlreadyInvoiced')
   }
   const customer = getCustomer(db, order.customerId)
   if (!customer) {
-    throw new Error('Kunde wurde nicht gefunden.')
+    fail('errors.customerNotFound')
   }
 
   const settings = getSettings(db)
@@ -62,18 +63,18 @@ export function convertOrderToInvoice(db: AppDatabase, orderId: number): Invoice
 export function createPartialInvoiceFromOrder(db: AppDatabase, orderId: number): Invoice {
   const settings = getSettings(db)
   if (!settings.features.partial_and_credit_notes) {
-    throw new Error('Teilrechnungen sind in den Moduleinstellungen deaktiviert.')
+    fail('errors.partialDisabled')
   }
   const order = getOrder(db, orderId)
   if (!order) {
-    throw new Error('Auftrag wurde nicht gefunden.')
+    fail('errors.orderNotFound')
   }
   if (order.status === 'canceled') {
-    throw new Error('Stornierte Aufträge können nicht teilverrechnet werden.')
+    fail('errors.orderCanceledPartial')
   }
   const customer = getCustomer(db, order.customerId)
   if (!customer) {
-    throw new Error('Kunde wurde nicht gefunden.')
+    fail('errors.customerNotFound')
   }
 
   const input = emptyInvoice(settings, customer)
@@ -93,17 +94,17 @@ export function createPartialInvoiceFromOrder(db: AppDatabase, orderId: number):
 export function createCreditNoteFromInvoice(db: AppDatabase, invoiceId: number): Invoice {
   const settings = getSettings(db)
   if (!settings.features.partial_and_credit_notes) {
-    throw new Error('Gutschriften sind in den Moduleinstellungen deaktiviert.')
+    fail('errors.creditNotesDisabled')
   }
   const invoice = getInvoice(db, invoiceId)
   if (!invoice) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   if (invoice.documentType === 'credit_note') {
-    throw new Error('Zu einer Gutschrift kann keine weitere Gutschrift erstellt werden.')
+    fail('errors.creditNoteOnCreditNote')
   }
   if (invoice.status === 'canceled') {
-    throw new Error('Stornierte Rechnungen können nicht gutgeschrieben werden.')
+    fail('errors.canceledNoCredit')
   }
 
   const creditNote = createInvoice(
@@ -127,7 +128,8 @@ export function createCreditNoteFromInvoice(db: AppDatabase, invoiceId: number):
       paidDate: '',
       status: 'draft',
       currency: invoice.currency,
-      notes: `Gutschrift zu ${invoice.invoiceNumber}`,
+      notes: invoice.notes,
+      documentLanguage: invoice.documentLanguage,
       items: invoiceItemsAsInput(invoice)
     },
     { vatMode: invoice.vatMode }
@@ -142,22 +144,22 @@ export function createCreditNoteFromInvoice(db: AppDatabase, invoiceId: number):
 
 function assertQuoteConvertible(quote: Quote): void {
   if (quote.status === 'rejected') {
-    throw new Error('Abgelehnte Angebote können nicht umgewandelt werden.')
+    fail('errors.quoteRejected')
   }
   if (quote.convertedOrderId || quote.convertedInvoiceId) {
-    throw new Error('Dieses Angebot wurde bereits umgewandelt.')
+    fail('errors.quoteAlreadyConverted')
   }
 }
 
 export function convertQuoteToOrder(db: AppDatabase, quoteId: number): Order {
   const quote = getQuote(db, quoteId)
   if (!quote) {
-    throw new Error('Angebot wurde nicht gefunden.')
+    fail('errors.quoteNotFound')
   }
   assertQuoteConvertible(quote)
   const customer = getCustomer(db, quote.customerId)
   if (!customer) {
-    throw new Error('Kunde wurde nicht gefunden.')
+    fail('errors.customerNotFound')
   }
 
   return db.transaction(() => {
@@ -182,12 +184,12 @@ export function convertQuoteToOrder(db: AppDatabase, quoteId: number): Order {
 export function convertQuoteToInvoice(db: AppDatabase, quoteId: number): Invoice {
   const quote = getQuote(db, quoteId)
   if (!quote) {
-    throw new Error('Angebot wurde nicht gefunden.')
+    fail('errors.quoteNotFound')
   }
   assertQuoteConvertible(quote)
   const customer = getCustomer(db, quote.customerId)
   if (!customer) {
-    throw new Error('Kunde wurde nicht gefunden.')
+    fail('errors.customerNotFound')
   }
 
   const settings = getSettings(db)
@@ -209,6 +211,7 @@ export function convertQuoteToInvoice(db: AppDatabase, quoteId: number): Invoice
         siteNotes: quote.siteNotes,
         currency: quote.currency,
         notes: quote.notes,
+        documentLanguage: quote.documentLanguage,
         items: quoteItemsAsInput(quote)
       },
       { vatMode: quote.vatMode }
@@ -226,22 +229,22 @@ function generateInvoiceFromTemplate(
 ): Invoice {
   const template = getRecurringTemplate(db, templateId)
   if (!template) {
-    throw new Error('Vorlage wurde nicht gefunden.')
+    fail('errors.templateNotFound')
   }
   if (!template.active) {
-    throw new Error('Pausierte Vorlagen können nicht abgerechnet werden.')
+    fail('errors.templatePaused')
   }
   if (options.requireDue && !isRecurringDue(template, today)) {
-    throw new Error('Diese Vorlage ist noch nicht fällig.')
+    fail('errors.templateNotDue')
   }
   if (template.endDate && template.nextRunDate > template.endDate) {
     advanceRecurringTemplate(db, template.id, template.nextRunDate, false)
-    throw new Error('Das Enddatum der Vorlage ist erreicht.')
+    fail('errors.templateEnded')
   }
 
   const customer = getCustomer(db, template.customerId)
   if (!customer) {
-    throw new Error('Kunde wurde nicht gefunden.')
+    fail('errors.customerNotFound')
   }
   const settings = getSettings(db)
   const invoice = createInvoice(db, {

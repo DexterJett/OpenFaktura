@@ -1,4 +1,5 @@
-import type { Customer, WorkReportInput, WorkReportItemInput } from '../types'
+import { resolveDocumentLanguage } from '../i18n/locales'
+import type { AppSettings, Customer, WorkReportInput, WorkReportItemInput } from '../types'
 import { todayIsoDate } from './dates'
 
 export function emptyWorkReportItem(): WorkReportItemInput {
@@ -9,7 +10,10 @@ export function emptyWorkReportItem(): WorkReportItemInput {
   }
 }
 
-export function emptyWorkReport(customer?: Customer | null): WorkReportInput {
+export function emptyWorkReport(
+  customer?: Customer | null,
+  settings?: Pick<AppSettings, 'documentLanguage'> | null
+): WorkReportInput {
   return {
     documentKind: 'work_report',
     customerId: customer?.id ?? 0,
@@ -30,6 +34,10 @@ export function emptyWorkReport(customer?: Customer | null): WorkReportInput {
     signedByCustomer: '',
     signedByStaff: '',
     status: 'draft',
+    documentLanguage: resolveDocumentLanguage({
+      customerLanguage: customer?.documentLanguage,
+      defaultLanguage: settings?.documentLanguage
+    }),
     items: [emptyWorkReportItem()]
   }
 }
@@ -46,6 +54,10 @@ export function applyCustomerToWorkReport(report: WorkReportInput, customer: Cus
     siteStreet: customer.siteStreet,
     siteZip: customer.siteZip,
     siteCity: customer.siteCity,
-    siteNotes: customer.siteNotes
+    siteNotes: customer.siteNotes,
+    documentLanguage: resolveDocumentLanguage({
+      customerLanguage: customer.documentLanguage,
+      defaultLanguage: report.documentLanguage
+    })
   }
 }

@@ -1,4 +1,6 @@
 import { isIsoDate, todayIsoDate } from '../../shared/domain/dates'
+import { resolveDocumentLanguage } from '../../shared/i18n/locales'
+import { getSettings } from './settingsRepo'
 import type {
   WorkReport,
   WorkReportInput,
@@ -12,6 +14,7 @@ import type { AppDatabase } from './database'
 import { mapWorkReport, mapWorkReportItem } from './mappers'
 import { allocateUniqueNumber } from './numbering'
 import { getOrder } from './ordersRepo'
+import { fail } from '../../shared/i18n/fail'
 
 const KINDS: WorkReportKind[] = ['work_report', 'delivery_note']
 const STATUSES: WorkReportStatus[] = ['draft', 'completed', 'signed']
@@ -44,16 +47,16 @@ function mapReportRow(db: AppDatabase, row: Record<string, unknown>): WorkReport
 
 function normalizeItems(items: WorkReportItemInput[]): WorkReportItemInput[] {
   if (!items.length) {
-    throw new Error('Mindestens eine Position ist erforderlich.')
+    fail('errors.lineItemsRequired')
   }
   return items.map((item, index) => {
     const description = item.description.trim()
     if (!description) {
-      throw new Error(`Position ${index + 1}: Bezeichnung ist erforderlich.`)
+      fail('errors.lineDescriptionRequired', { index: index + 1 })
     }
     const quantity = Number(item.quantity)
     if (!Number.isFinite(quantity) || quantity < 0) {
-      throw new Error(`Position ${index + 1}: Menge ist ungültig.`)
+      fail('errors.lineQuantityInvalid', { index: index + 1 })
     }
     return {
       description,
@@ -77,30 +80,30 @@ function replaceItems(db: AppDatabase, reportId: number, items: WorkReportItemIn
 function normalizeInput(db: AppDatabase, input: WorkReportInput): WorkReportInput {
   const customer = getCustomer(db, input.customerId)
   if (!customer) {
-    throw new Error('Bitte wählen Sie einen Kunden.')
+    fail('errors.chooseCustomer')
   }
   if (!KINDS.includes(input.documentKind)) {
-    throw new Error('Ungültige Belegart.')
+    fail('errors.workReportKindInvalid')
   }
   if (!STATUSES.includes(input.status)) {
-    throw new Error('Ungültiger Status.')
+    fail('errors.workReportStatusInvalid')
   }
   if (input.orderId) {
     const order = getOrder(db, input.orderId)
     if (!order) {
-      throw new Error('Der verknüpfte Auftrag wurde nicht gefunden.')
+      fail('errors.linkedOrderNotFound')
     }
     if (order.customerId !== input.customerId) {
-      throw new Error('Der Auftrag gehört nicht zum gewählten Kunden.')
+      fail('errors.orderWrongCustomer')
     }
   }
   const title = input.title.trim()
   if (!title) {
-    throw new Error('Titel ist erforderlich.')
+    fail('errors.templateTitleRequired')
   }
   const serviceDate = input.serviceDate.trim() || todayIsoDate()
   if (!isIsoDate(serviceDate)) {
-    throw new Error('Einsatzdatum ist ungültig.')
+    fail('errors.serviceDateInvalid')
   }
 
   return {
@@ -123,6 +126,11 @@ function normalizeInput(db: AppDatabase, input: WorkReportInput): WorkReportInpu
     signedByCustomer: input.signedByCustomer.trim(),
     signedByStaff: input.signedByStaff.trim(),
     status: input.status,
+    documentLanguage: resolveDocumentLanguage({
+      explicit: input.documentLanguage,
+      customerLanguage: customer.documentLanguage,
+      defaultLanguage: getSettings(db).documentLanguage
+    }),
     items: normalizeItems(input.items)
   }
 }
@@ -175,8 +183,8 @@ export function createWorkReport(db: AppDatabase, input: WorkReportInput): WorkR
         report_number, document_kind, customer_id, order_id, service_date,
         billing_name, billing_street, billing_zip, billing_city, billing_country,
         site_street, site_zip, site_city, site_notes, title, summary, notes,
-        signed_by_customer, signed_by_staff, status, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        signed_by_customer, signed_by_staff, status, document_language, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         reportNumber,
         data.documentKind,
@@ -198,6 +206,7 @@ export function createWorkReport(db: AppDatabase, input: WorkReportInput): WorkR
         data.signedByCustomer,
         data.signedByStaff,
         data.status,
+        data.documentLanguage ?? 'de',
         timestamp,
         timestamp
       ]
@@ -206,12 +215,12 @@ export function createWorkReport(db: AppDatabase, input: WorkReportInput): WorkR
       reportNumber
     ])
     if (!created) {
-      throw new Error('Arbeitsrapport konnte nicht gespeichert werden.')
+      fail('errors.workReportSaveFailed')
     }
     replaceItems(db, created.id, data.items)
     const report = getWorkReport(db, created.id)
     if (!report) {
-      throw new Error('Arbeitsrapport konnte nicht gespeichert werden.')
+      fail('errors.workReportSaveFailed')
     }
     return report
   })
@@ -220,10 +229,10 @@ export function createWorkReport(db: AppDatabase, input: WorkReportInput): WorkR
 export function updateWorkReport(db: AppDatabase, id: number, input: WorkReportInput): WorkReport {
   const existing = getWorkReport(db, id)
   if (!existing) {
-    throw new Error('Arbeitsrapport wurde nicht gefunden.')
+    fail('errors.workReportNotFound')
   }
   if (existing.status === 'signed') {
-    throw new Error('Unterschriebene Rapporte können nicht mehr bearbeitet werden.')
+    fail('errors.workReportSignedLocked')
   }
   const data = normalizeInput(db, input)
   return db.transaction(() => {
@@ -233,7 +242,7 @@ export function updateWorkReport(db: AppDatabase, id: number, input: WorkReportI
         billing_name = ?, billing_street = ?, billing_zip = ?, billing_city = ?, billing_country = ?,
         site_street = ?, site_zip = ?, site_city = ?, site_notes = ?,
         title = ?, summary = ?, notes = ?, signed_by_customer = ?, signed_by_staff = ?,
-        status = ?, updated_at = ?
+        status = ?, document_language = ?, updated_at = ?
        WHERE id = ?`,
       [
         data.documentKind,
@@ -255,6 +264,7 @@ export function updateWorkReport(db: AppDatabase, id: number, input: WorkReportI
         data.signedByCustomer,
         data.signedByStaff,
         data.status,
+        data.documentLanguage ?? existing.documentLanguage,
         nowIso(),
         id
       ]
@@ -262,7 +272,7 @@ export function updateWorkReport(db: AppDatabase, id: number, input: WorkReportI
     replaceItems(db, id, data.items)
     const updated = getWorkReport(db, id)
     if (!updated) {
-      throw new Error('Arbeitsrapport konnte nicht aktualisiert werden.')
+      fail('errors.workReportUpdateFailed')
     }
     return updated
   })
@@ -271,10 +281,10 @@ export function updateWorkReport(db: AppDatabase, id: number, input: WorkReportI
 export function deleteWorkReport(db: AppDatabase, id: number): void {
   const existing = getWorkReport(db, id)
   if (!existing) {
-    throw new Error('Arbeitsrapport wurde nicht gefunden.')
+    fail('errors.workReportNotFound')
   }
   if (existing.status === 'signed') {
-    throw new Error('Unterschriebene Rapporte können nicht gelöscht werden.')
+    fail('errors.workReportSignedDelete')
   }
   db.transaction(() => {
     db.run('DELETE FROM work_report_items WHERE work_report_id = ?', [id])
@@ -290,7 +300,7 @@ export function countWorkReports(db: AppDatabase): number {
 export function workReportItemsFromOrder(db: AppDatabase, orderId: number): WorkReportItemInput[] {
   const order = getOrder(db, orderId)
   if (!order) {
-    throw new Error('Auftrag wurde nicht gefunden.')
+    fail('errors.orderNotFound')
   }
   const items = order.items
     .filter((item) => item.description.trim())
@@ -300,7 +310,7 @@ export function workReportItemsFromOrder(db: AppDatabase, orderId: number): Work
       unit: item.unit
     }))
   if (!items.length) {
-    throw new Error('Der Auftrag enthält keine übernehmbaren Positionen.')
+    fail('errors.orderHasNoItems')
   }
   return items
 }

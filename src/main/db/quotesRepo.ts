@@ -1,6 +1,7 @@
 import { addDaysIso, isIsoDate, todayIsoDate } from '../../shared/domain/dates'
 import { calculateDocumentTotals } from '../../shared/domain/documents'
 import { effectiveQuoteStatus } from '../../shared/domain/quotes'
+import { resolveDocumentLanguage } from '../../shared/i18n/locales'
 import type {
   CurrencyCode,
   DocumentLineItemInput,
@@ -15,6 +16,7 @@ import { normalizeLineItems, replaceLineItems } from './lineItems'
 import { mapDocumentLineItem, mapQuote } from './mappers'
 import { allocateUniqueNumber } from './numbering'
 import { getSettings } from './settingsRepo'
+import { fail } from '../../shared/i18n/fail'
 
 const QUOTE_STATUSES: QuoteStatus[] = ['draft', 'sent', 'accepted', 'rejected', 'expired']
 const CURRENCIES: CurrencyCode[] = ['CHF', 'EUR']
@@ -64,22 +66,22 @@ export function refreshExpiredQuotes(db: AppDatabase, today: string = todayIsoDa
 function normalizeInput(db: AppDatabase, input: QuoteInput): QuoteInput {
   const customer = getCustomer(db, input.customerId)
   if (!customer) {
-    throw new Error('Bitte wählen Sie einen Kunden.')
+    fail('errors.chooseCustomer')
   }
   if (!QUOTE_STATUSES.includes(input.status)) {
-    throw new Error('Ungültiger Angebotsstatus.')
+    fail('errors.quoteStatusInvalid')
   }
   if (!CURRENCIES.includes(input.currency)) {
-    throw new Error('Ungültige Währung.')
+    fail('errors.invalidCurrency')
   }
 
   const issueDate = input.issueDate.trim() || todayIsoDate()
   if (!isIsoDate(issueDate)) {
-    throw new Error('Angebotsdatum ist ungültig.')
+    fail('errors.quoteDateInvalid')
   }
   const validUntil = input.validUntil.trim() || addDaysIso(issueDate, 30)
   if (!isIsoDate(validUntil)) {
-    throw new Error('Gültigkeitsdatum ist ungültig.')
+    fail('errors.quoteValidUntilInvalid')
   }
 
   return {
@@ -98,6 +100,11 @@ function normalizeInput(db: AppDatabase, input: QuoteInput): QuoteInput {
     status: input.status,
     currency: input.currency,
     notes: input.notes.trim(),
+    documentLanguage: resolveDocumentLanguage({
+      explicit: input.documentLanguage,
+      customerLanguage: customer.documentLanguage,
+      defaultLanguage: getSettings(db).documentLanguage
+    }),
     items: normalizeLineItems(input.items)
   }
 }
@@ -161,8 +168,8 @@ export function createQuote(db: AppDatabase, input: QuoteInput): Quote {
       `INSERT INTO quotes (
         quote_number, customer_id, billing_name, billing_street, billing_zip, billing_city, billing_country,
         site_street, site_zip, site_city, site_notes, issue_date, valid_until, status, currency, vat_mode,
-        subtotal, vat_total, grand_total, notes, converted_order_id, converted_invoice_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        subtotal, vat_total, grand_total, notes, document_language, converted_order_id, converted_invoice_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         quoteNumber,
         data.customerId,
@@ -184,6 +191,7 @@ export function createQuote(db: AppDatabase, input: QuoteInput): Quote {
         totals.vatTotal,
         totals.payable,
         data.notes,
+        data.documentLanguage ?? 'de',
         null,
         null,
         timestamp,
@@ -192,12 +200,12 @@ export function createQuote(db: AppDatabase, input: QuoteInput): Quote {
     )
     const created = db.get<{ id: number }>('SELECT id FROM quotes WHERE quote_number = ?', [quoteNumber])
     if (!created) {
-      throw new Error('Angebot konnte nicht gespeichert werden.')
+      fail('errors.quoteSaveFailed')
     }
     replaceLineItems(db, 'quote_items', 'quote_id', created.id, data.items)
     const quote = getQuoteWithoutRefresh(db, created.id)
     if (!quote) {
-      throw new Error('Angebot konnte nicht gespeichert werden.')
+      fail('errors.quoteSaveFailed')
     }
     return quote
   })
@@ -206,10 +214,10 @@ export function createQuote(db: AppDatabase, input: QuoteInput): Quote {
 export function updateQuote(db: AppDatabase, id: number, input: QuoteInput): Quote {
   const existing = getQuote(db, id)
   if (!existing) {
-    throw new Error('Angebot wurde nicht gefunden.')
+    fail('errors.quoteNotFound')
   }
   if (existing.status === 'accepted' || existing.convertedOrderId || existing.convertedInvoiceId) {
-    throw new Error('Angenommene oder umgewandelte Angebote können nicht mehr bearbeitet werden.')
+    fail('errors.quoteLocked')
   }
   const data = normalizeInput(db, input)
   const totals = totalsFor(db, data.items, data.currency, existing.vatMode)
@@ -219,7 +227,7 @@ export function updateQuote(db: AppDatabase, id: number, input: QuoteInput): Quo
         customer_id = ?, billing_name = ?, billing_street = ?, billing_zip = ?, billing_city = ?, billing_country = ?,
         site_street = ?, site_zip = ?, site_city = ?, site_notes = ?,
         issue_date = ?, valid_until = ?, status = ?, currency = ?,
-        subtotal = ?, vat_total = ?, grand_total = ?, notes = ?, updated_at = ?
+        subtotal = ?, vat_total = ?, grand_total = ?, notes = ?, document_language = ?, updated_at = ?
        WHERE id = ?`,
       [
         data.customerId,
@@ -240,6 +248,7 @@ export function updateQuote(db: AppDatabase, id: number, input: QuoteInput): Quo
         totals.vatTotal,
         totals.payable,
         data.notes,
+        data.documentLanguage ?? existing.documentLanguage,
         nowIso(),
         id
       ]
@@ -247,7 +256,7 @@ export function updateQuote(db: AppDatabase, id: number, input: QuoteInput): Quo
     replaceLineItems(db, 'quote_items', 'quote_id', id, data.items)
     const updated = getQuoteWithoutRefresh(db, id)
     if (!updated) {
-      throw new Error('Angebot konnte nicht aktualisiert werden.')
+      fail('errors.quoteUpdateFailed')
     }
     return updated
   })
@@ -269,7 +278,7 @@ export function markQuoteAccepted(
   )
   const updated = getQuoteWithoutRefresh(db, id)
   if (!updated) {
-    throw new Error('Angebot konnte nicht aktualisiert werden.')
+    fail('errors.quoteUpdateFailed')
   }
   return updated
 }
@@ -277,10 +286,10 @@ export function markQuoteAccepted(
 export function deleteQuote(db: AppDatabase, id: number): void {
   const existing = getQuote(db, id)
   if (!existing) {
-    throw new Error('Angebot wurde nicht gefunden.')
+    fail('errors.quoteNotFound')
   }
   if (existing.status === 'accepted' || existing.convertedOrderId || existing.convertedInvoiceId) {
-    throw new Error('Umgewandelte Angebote können nicht gelöscht werden.')
+    fail('errors.quoteConvertedDelete')
   }
   db.transaction(() => {
     db.run('DELETE FROM quote_items WHERE quote_id = ?', [id])

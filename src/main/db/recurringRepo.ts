@@ -12,6 +12,7 @@ import { getCustomer } from './customersRepo'
 import type { AppDatabase } from './database'
 import { normalizeLineItems, replaceLineItems } from './lineItems'
 import { mapDocumentLineItem, mapRecurringTemplate } from './mappers'
+import { fail } from '../../shared/i18n/fail'
 
 const INTERVALS: RecurringInterval[] = ['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly']
 const CURRENCIES: CurrencyCode[] = ['CHF', 'EUR']
@@ -41,32 +42,32 @@ function mapTemplateRow(db: AppDatabase, row: Record<string, unknown>): Recurrin
 
 function normalizeInput(db: AppDatabase, input: RecurringTemplateInput): RecurringTemplateInput {
   if (!getCustomer(db, input.customerId)) {
-    throw new Error('Bitte wählen Sie einen Kunden.')
+    fail('errors.chooseCustomer')
   }
   const title = input.title.trim()
   if (!title) {
-    throw new Error('Titel ist erforderlich.')
+    fail('errors.templateTitleRequired')
   }
   if (!INTERVALS.includes(input.interval)) {
-    throw new Error('Ungültiges Intervall.')
+    fail('errors.intervalInvalid')
   }
   if (!CURRENCIES.includes(input.currency)) {
-    throw new Error('Ungültige Währung.')
+    fail('errors.invalidCurrency')
   }
   const startDate = input.startDate.trim() || todayIsoDate()
   if (!isIsoDate(startDate)) {
-    throw new Error('Startdatum ist ungültig.')
+    fail('errors.startDateInvalid')
   }
   const nextRunDate = input.nextRunDate.trim() || startDate
   if (!isIsoDate(nextRunDate)) {
-    throw new Error('Nächstes Ausführungsdatum ist ungültig.')
+    fail('errors.nextRunInvalid')
   }
   const endDate = input.endDate.trim()
   if (endDate && !isIsoDate(endDate)) {
-    throw new Error('Enddatum ist ungültig.')
+    fail('errors.endDateInvalid')
   }
   if (endDate && endDate < startDate) {
-    throw new Error('Das Enddatum darf nicht vor dem Startdatum liegen.')
+    fail('errors.endBeforeStart')
   }
 
   return {
@@ -153,12 +154,12 @@ export function createRecurringTemplate(db: AppDatabase, input: RecurringTemplat
     )
     const created = db.get<{ id: number }>('SELECT MAX(id) AS id FROM recurring_templates')
     if (!created) {
-      throw new Error('Vorlage konnte nicht gespeichert werden.')
+      fail('errors.templateSaveFailed')
     }
     replaceLineItems(db, 'recurring_template_items', 'template_id', created.id, data.items)
     const template = getRecurringTemplate(db, created.id)
     if (!template) {
-      throw new Error('Vorlage konnte nicht gespeichert werden.')
+      fail('errors.templateSaveFailed')
     }
     return template
   })
@@ -171,7 +172,7 @@ export function updateRecurringTemplate(
 ): RecurringTemplate {
   const existing = getRecurringTemplate(db, id)
   if (!existing) {
-    throw new Error('Vorlage wurde nicht gefunden.')
+    fail('errors.templateNotFound')
   }
   const data = normalizeInput(db, input)
   return db.transaction(() => {
@@ -203,7 +204,7 @@ export function updateRecurringTemplate(
     replaceLineItems(db, 'recurring_template_items', 'template_id', id, data.items)
     const updated = getRecurringTemplate(db, id)
     if (!updated) {
-      throw new Error('Vorlage konnte nicht aktualisiert werden.')
+      fail('errors.templateUpdateFailed')
     }
     return updated
   })
@@ -212,7 +213,7 @@ export function updateRecurringTemplate(
 export function setRecurringTemplateActive(db: AppDatabase, id: number, active: boolean): RecurringTemplate {
   const existing = getRecurringTemplate(db, id)
   if (!existing) {
-    throw new Error('Vorlage wurde nicht gefunden.')
+    fail('errors.templateNotFound')
   }
   db.run('UPDATE recurring_templates SET active = ?, updated_at = ? WHERE id = ?', [
     active ? 1 : 0,
@@ -222,7 +223,7 @@ export function setRecurringTemplateActive(db: AppDatabase, id: number, active: 
   db.persist()
   const updated = getRecurringTemplate(db, id)
   if (!updated) {
-    throw new Error('Vorlage konnte nicht aktualisiert werden.')
+    fail('errors.templateUpdateFailed')
   }
   return updated
 }
@@ -242,7 +243,7 @@ export function advanceRecurringTemplate(
 export function deleteRecurringTemplate(db: AppDatabase, id: number): void {
   const existing = getRecurringTemplate(db, id)
   if (!existing) {
-    throw new Error('Vorlage wurde nicht gefunden.')
+    fail('errors.templateNotFound')
   }
   db.transaction(() => {
     db.run('DELETE FROM recurring_template_items WHERE template_id = ?', [id])

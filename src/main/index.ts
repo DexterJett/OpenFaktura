@@ -2,8 +2,9 @@ import { app, BrowserWindow, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { AppDatabase } from './db/database'
+import { getSettings } from './db/settingsRepo'
 import { registerIpcHandlers } from './ipc'
-import { installApplicationMenu } from './menu'
+import { applyUiLocale } from './locale'
 import { registerUpdateHandlers, startSilentUpdateCheck } from './updates'
 
 app.setName('OpenFaktura')
@@ -66,9 +67,9 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
-  installApplicationMenu()
   const dbPath = join(app.getPath('userData'), 'openfaktura.db')
   database = await AppDatabase.open(dbPath)
+  applyUiLocale(getSettings(database))
   registerIpcHandlers(database, () => mainWindow, app.getVersion(), app.getPath('userData'))
   await registerUpdateHandlers(() => mainWindow)
   createWindow()

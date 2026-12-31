@@ -48,6 +48,9 @@ export interface OpenFakturaApi {
     get: () => Promise<AppSettings>
     update: (settings: AppSettings) => Promise<AppSettings>
   }
+  locale: {
+    getSystem: () => Promise<string>
+  }
   customers: {
     list: (query?: string) => Promise<Customer[]>
     get: (id: number) => Promise<Customer | null>

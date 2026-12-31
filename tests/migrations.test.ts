@@ -32,12 +32,13 @@ describe('database migrations', () => {
         'expenses'
       ])
     )
-    expect(db.schemaVersion()).toBe(4)
+    expect(db.schemaVersion()).toBe(5)
     expect(listAppliedMigrations(db)).toEqual([
       { version: 1, name: 'initial_schema' },
       { version: 2, name: 'orders_and_invoices' },
       { version: 3, name: 'quotes_recurring_dunning' },
-      { version: 4, name: 'time_tracking_work_reports_expenses' }
+      { version: 4, name: 'time_tracking_work_reports_expenses' },
+      { version: 5, name: 'document_languages' }
     ])
 
     const settings = getSettings(db)
@@ -54,7 +55,65 @@ describe('database migrations', () => {
     const db = await createTestDb()
     const { applyMigrations } = await import('../src/main/db/migrations')
     applyMigrations(db)
-    expect(listAppliedMigrations(db)).toHaveLength(4)
+    expect(listAppliedMigrations(db)).toHaveLength(5)
+    db.close()
+  })
+
+  it('keeps existing customers and documents usable after the language migration', async () => {
+    const db = await createTestDb()
+    const { applyMigrations } = await import('../src/main/db/migrations')
+    const { createCustomer, getCustomer } = await import('../src/main/db/customersRepo')
+    const { createInvoice, getInvoice } = await import('../src/main/db/invoicesRepo')
+    const { sampleCustomer } = await import('./fixtures')
+
+    const customer = createCustomer(db, sampleCustomer)
+    const invoice = createInvoice(db, {
+      documentType: 'invoice',
+      orderId: null,
+      relatedInvoiceId: null,
+      customerId: customer.id,
+      billingName: customer.companyName,
+      billingStreet: customer.billingStreet,
+      billingZip: customer.billingZip,
+      billingCity: customer.billingCity,
+      billingCountry: customer.billingCountry,
+      siteStreet: '',
+      siteZip: '',
+      siteCity: '',
+      siteNotes: '',
+      issueDate: '2026-03-01',
+      dueDate: '2026-03-31',
+      paidDate: '',
+      status: 'draft',
+      currency: 'CHF',
+      notes: 'Bestehende Notiz',
+      items: [
+        {
+          itemType: 'service',
+          catalogItemId: null,
+          description: 'Unterhalt',
+          quantity: 1,
+          unit: 'Std.',
+          unitPrice: 40,
+          vatRate: 8.1
+        }
+      ]
+    })
+
+    db.exec(`
+      ALTER TABLE customers DROP COLUMN document_language;
+      ALTER TABLE invoices DROP COLUMN document_language;
+      ALTER TABLE quotes DROP COLUMN document_language;
+      ALTER TABLE work_reports DROP COLUMN document_language;
+      DELETE FROM schema_migrations WHERE version = 5;
+    `)
+    applyMigrations(db)
+
+    expect(db.schemaVersion()).toBe(5)
+    expect(getCustomer(db, customer.id)?.companyName).toBe(sampleCustomer.companyName)
+    expect(getCustomer(db, customer.id)?.documentLanguage).toBe('')
+    expect(getInvoice(db, invoice.id)?.notes).toBe('Bestehende Notiz')
+    expect(getInvoice(db, invoice.id)?.documentLanguage).toBe('de')
     db.close()
   })
 })

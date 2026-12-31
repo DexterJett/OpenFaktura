@@ -2,9 +2,9 @@
 
 OpenFaktura ist eine schlanke, lokale Desktop-Anwendung für Angebote, Aufträge und Rechnungen. Sie richtet sich an Einzelunternehmen, die ohne Cloud-Abo fakturieren möchten. Der erste Einsatzfall ist ein Liechtensteiner Einzelunternehmen für Reinigung, Aufträge und Produkte.
 
-Die Oberfläche ist auf Deutsch. Firmendaten, MWST, Nummernkreise und optionale Module lassen sich in den Einstellungen anpassen.
+Die Oberfläche und die Belege sind mehrsprachig: Deutsch, Englisch, Französisch, Italienisch, Polnisch und Portugiesisch. Firmendaten, MWST, Nummernkreise und optionale Module lassen sich in den Einstellungen anpassen. Für die PDF-Ausgabe sind die freien DejaVu-Schriften beigelegt, damit auch polnische und portugiesische Zeichen korrekt erscheinen.
 
-**English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. The MVP now covers quotes, orders, invoices, recurring invoices, dunning, PDF/QR bills, time tracking, work reports, expenses, and a simple revenue overview.
+**English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. The MVP now covers quotes, orders, invoices, recurring invoices, dunning, PDF/QR bills, time tracking, work reports, expenses, and a simple revenue overview. The interface and documents are available in German, English, French, Italian, Polish, and Portuguese.
 
 ## Download & Installation
 
@@ -96,10 +96,25 @@ Für signierte und notarisierte Mac-Builds müssen im Repository diese Secrets h
 - Arbeitsrapporte und Lieferscheine mit PDF und Unterschriftszeilen
 - Ausgaben und Belege mit Suche, Filtern, Beleganhang und CSV-Export
 - Einfache Einnahmen-Übersicht mit Zeitraum, Kennzahlen, Monatsbalken, MWST-Saldo und CSV-Export
-- Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module und Backup
+- Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module, Sprache und Backup
+- App-Sprache und Dokumentsprache, inklusive Kunden- und Belegüberschreibung
 - Helle und dunkle Darstellung, Status-Badges, Toasts sowie optionale Effekte und Animationen
 - Einklappbare Adresse in den Belegeditoren, damit Leistungen, Stunden und Totale ohne Scrollen sichtbar bleiben
 - Windows-Installer und macOS-DMG über GitHub Releases sowie In-App-Updates nach der Erstinstallation
+
+## Sprachen
+
+Unter **Einstellungen → Sprache** wählen Sie die App-Sprache. Standard ist die Systemsprache, falls sie unterstützt wird, sonst Deutsch. Die Umschaltung gilt sofort und ohne Neustart.
+
+Die Standard-Dokumentsprache steuert Rechnungen, Offerten, Mahnungen, Gutschriften, Arbeitsrapporte und Lieferscheine. Pro Kunde und pro Beleg lässt sie sich überschreiben. Der QR-Zahlteil folgt dem Swiss-Standard und unterstützt DE, EN, FR und IT. Für Polnisch und Portugiesisch bleibt der übrige Beleg in der gewählten Sprache, der Zahlteil erscheint auf Englisch.
+
+### Eine weitere Sprache beitragen
+
+1. Kopieren Sie `src/shared/i18n/messages/de.ts` nach `src/shared/i18n/messages/<code>.ts`.
+2. Übersetzen Sie alle Werte. Die Schlüssel müssen unverändert bleiben.
+3. Ergänzen Sie den Sprachcode in `APP_LOCALES` in `src/shared/i18n/locales.ts` und registrieren Sie die Datei in `src/shared/i18n/translate.ts`.
+4. Führen Sie `npm test` aus. Der Test `i18n catalogs` schlägt fehl, wenn Schlüssel fehlen oder überzählig sind.
+5. Öffnen Sie einen Pull Request. Fachbegriffe wie Offerte, Mahnung und MWST sollten in der Zielsprache üblich und im Schweizer bzw. Liechtensteiner Kontext verständlich sein.
 
 ## Datenbankwahl
 

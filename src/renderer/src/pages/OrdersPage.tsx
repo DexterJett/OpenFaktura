@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Briefcase, FileOutput, Plus, Save } from 'lucide-react'
 import { applyCustomerToOrder, emptyOrder } from '@shared/domain/documents'
-import { formatDateDe } from '@shared/domain/dates'
+import { formatDate } from '@shared/domain/dates'
 import {
-  ORDER_STATUS_LABELS,
   type AppSettings,
   type CatalogItem,
   type Customer,
@@ -19,16 +18,18 @@ import { StatusBadge } from '../components/StatusBadge'
 import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
 import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
-const STATUS_FILTERS: Array<{ id: OrderStatus | ''; label: string }> = [
-  { id: '', label: 'Alle' },
-  { id: 'draft', label: 'Entwurf' },
-  { id: 'in_progress', label: 'In Arbeit' },
-  { id: 'completed', label: 'Abgeschlossen' },
-  { id: 'invoiced', label: 'Abgerechnet' }
+const STATUS_FILTERS: Array<{ id: OrderStatus | ''; labelKey: 'common.all' | 'labels.orderStatus.draft' | 'labels.orderStatus.in_progress' | 'labels.orderStatus.completed' | 'labels.orderStatus.invoiced' }> = [
+  { id: '', labelKey: 'common.all' as const },
+  { id: 'draft', labelKey: 'labels.orderStatus.draft' as const },
+  { id: 'in_progress', labelKey: 'labels.orderStatus.in_progress' as const },
+  { id: 'completed', labelKey: 'labels.orderStatus.completed' as const },
+  { id: 'invoiced', labelKey: 'labels.orderStatus.invoiced' as const }
 ]
 
 export function OrdersPage({ settings }: { settings: AppSettings }) {
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const [orders, setOrders] = useState<Order[]>([])
@@ -117,11 +118,11 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.orders.create(form)
         startEdit(created)
-        toast.success(`Auftrag ${created.orderNumber} wurde angelegt.`)
+        toast.success(t('orders.created', { number: created.orderNumber }))
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.orders.update(selectedId, form)
         startEdit(updated)
-        toast.success('Auftrag wurde gespeichert.')
+        toast.success(t('orders.saved'))
       }
       await load()
     } catch (err) {
@@ -132,14 +133,14 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
   }
 
   async function remove(): Promise<void> {
-    if (typeof selectedId !== 'number' || !window.confirm('Diesen Auftrag wirklich löschen?')) {
+    if (typeof selectedId !== 'number' || !window.confirm(t('orders.confirmDelete'))) {
       return
     }
     try {
       await window.openfaktura.orders.delete(selectedId)
       setSelectedId(null)
       setForm(emptyOrder())
-      toast.success('Auftrag wurde gelöscht.')
+      toast.success(t('orders.deleted'))
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -157,7 +158,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
       navigate('/rechnungen', {
         state: {
           invoiceId: invoice.id,
-          notice: `Rechnung ${invoice.invoiceNumber} wurde als Entwurf erstellt.`
+          notice: t('orders.invoiceCreated', { number: invoice.invoiceNumber })
         }
       })
     } catch (err) {
@@ -174,7 +175,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
       navigate('/rechnungen', {
         state: {
           invoiceId: invoice.id,
-          notice: `Teilrechnung ${invoice.invoiceNumber} wurde als Entwurf erstellt.`
+          notice: t('orders.partialCreated', { number: invoice.invoiceNumber })
         }
       })
     } catch (err) {
@@ -185,12 +186,12 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
   return (
     <div>
       <PageHeader
-        title="Aufträge"
-        subtitle="Einsätze erfassen, Objektadresse übernehmen und mit einem Klick in eine Rechnung umwandeln."
+        title={t('orders.title')}
+        subtitle={t('orders.subtitle')}
         actions={
           <Button onClick={startCreate}>
             <Plus className="h-4 w-4" strokeWidth={1.8} />
-            Neuer Auftrag
+            {t('orders.newOrder')}
           </Button>
         }
       />
@@ -198,10 +199,10 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Suche">
+            <Field label={t('common.search')}>
               <Input
                 value={query}
-                placeholder="Nummer, Titel, Kunde oder Objekt"
+                placeholder={t('orders.searchPlaceholder')}
                 onChange={(event) => {
                   const value = event.target.value
                   setQuery(value)
@@ -209,7 +210,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                 }}
               />
             </Field>
-            <Field label="Status">
+            <Field label={t('common.status')}>
               <Select
                 value={status}
                 onChange={(event) => {
@@ -219,8 +220,8 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                 }}
               >
                 {STATUS_FILTERS.map((filter) => (
-                  <option key={filter.label} value={filter.id}>
-                    {filter.label}
+                  <option key={filter.labelKey} value={filter.id}>
+                    {t(filter.labelKey)}
                   </option>
                 ))}
               </Select>
@@ -230,12 +231,12 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
             {orders.length === 0 ? (
               <EmptyState
                 icon={<Briefcase className="h-5 w-5" strokeWidth={1.8} />}
-                title="Keine Aufträge"
-                text="Legen Sie den ersten Auftrag an oder passen Sie Suche und Filter an."
+                title={t('orders.emptyTitle')}
+                text={t('orders.emptyText')}
                 action={
                   <Button onClick={startCreate}>
                     <Plus className="h-4 w-4" strokeWidth={1.8} />
-                    Neuer Auftrag
+                    {t('orders.newOrder')}
                   </Button>
                 }
               />
@@ -247,9 +248,9 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                     <span className="text-xs text-muted">{order.orderNumber}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <StatusBadge status={order.status} label={ORDER_STATUS_LABELS[order.status]} />
+                    <StatusBadge status={order.status} label={t(`labels.orderStatus.${order.status}`)} />
                     <p className="text-sm text-muted">
-                      {order.customerName} · {formatDateDe(order.orderDate)}
+                      {order.customerName} · {formatDate(order.orderDate, locale)}
                     </p>
                   </div>
                 </ListRow>
@@ -261,8 +262,8 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
           {selectedId === null ? (
             <EmptyState
               icon={<Briefcase className="h-5 w-5" strokeWidth={1.8} />}
-              title="Kein Auftrag ausgewählt"
-              text="Wählen Sie links einen Auftrag oder legen Sie einen neuen an."
+              title={t('orders.noneSelectedTitle')}
+              text={t('orders.noneSelectedText')}
             />
           ) : (
             <form
@@ -275,18 +276,18 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
               {selected ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>{selected.orderNumber}</span>
-                  <StatusBadge status={selected.status} label={ORDER_STATUS_LABELS[selected.status]} />
+                  <StatusBadge status={selected.status} label={t(`labels.orderStatus.${selected.status}`)} />
                 </div>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Kunde">
+                <Field label={t('common.customer')}>
                   <Select
                     required
                     disabled={locked}
                     value={form.customerId || ''}
                     onChange={(event) => onCustomerChange(Number(event.target.value))}
                   >
-                    <option value="">Kunde wählen</option>
+                    <option value="">{t('common.chooseCustomer')}</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.companyName}
@@ -294,23 +295,23 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                     ))}
                   </Select>
                 </Field>
-                <Field label="Status">
+                <Field label={t('common.status')}>
                   <Select
                     disabled={locked}
                     value={form.status}
                     onChange={(event) => updateField('status', event.target.value as OrderStatus)}
                   >
-                    {Object.entries(ORDER_STATUS_LABELS)
-                      .filter(([value]) => value !== 'invoiced' || form.status === 'invoiced')
-                      .map(([value, label]) => (
+                    {(['draft','in_progress','completed','invoiced','canceled'] as OrderStatus[])
+                      .filter((value) => value !== 'invoiced' || form.status === 'invoiced')
+                      .map((value) => (
                         <option key={value} value={value}>
-                          {label}
+                          {t(`labels.orderStatus.${value}`)}
                         </option>
                       ))}
                   </Select>
                 </Field>
                 <div className="md:col-span-2">
-                  <Field label="Titel">
+                  <Field label={t('common.title')}>
                     <Input
                       required
                       disabled={locked}
@@ -319,7 +320,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                     />
                   </Field>
                 </div>
-                <Field label="Auftragsdatum">
+                <Field label={t('orders.orderDate')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -327,7 +328,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('orderDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Geplanter Einsatz">
+                <Field label={t('orders.plannedService')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -336,7 +337,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                   />
                 </Field>
               </div>
-              <Field label="Beschreibung">
+              <Field label={t('common.description')}>
                 <Textarea
                   disabled={locked}
                   value={form.description}
@@ -350,23 +351,23 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                 includeBilling={false}
               >
                 <div>
-                  <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
+                  <h2 className="mb-3 text-sm font-semibold">{t('common.siteAddress')}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Strasse">
+                    <Field label={t('common.street')}>
                       <Input
                         disabled={locked}
                         value={form.siteStreet}
                         onChange={(event) => updateField('siteStreet', event.target.value)}
                       />
                     </Field>
-                    <Field label="PLZ">
+                    <Field label={t('common.zip')}>
                       <Input
                         disabled={locked}
                         value={form.siteZip}
                         onChange={(event) => updateField('siteZip', event.target.value)}
                       />
                     </Field>
-                    <Field label="Ort">
+                    <Field label={t('common.city')}>
                       <Input
                         disabled={locked}
                         value={form.siteCity}
@@ -374,7 +375,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                       />
                     </Field>
                     <div className="md:col-span-2">
-                      <Field label="Objekt-Hinweise">
+                      <Field label={t('common.siteNotes')}>
                         <Textarea
                           disabled={locked}
                           value={form.siteNotes}
@@ -394,7 +395,7 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                 disabled={locked}
                 onChange={(items) => updateField('items', items)}
               />
-              <Field label="Notizen">
+              <Field label={t('common.notes')}>
                 <Textarea
                   disabled={locked}
                   value={form.notes}
@@ -405,25 +406,25 @@ export function OrdersPage({ settings }: { settings: AppSettings }) {
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
                     <Save className="h-4 w-4" strokeWidth={1.8} />
-                    Speichern
+                    {t('common.save')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && selected?.status !== 'invoiced' && selected?.status !== 'canceled' ? (
                   <Button type="button" variant="secondary" onClick={() => void convertToInvoice()}>
                     <FileOutput className="h-4 w-4" strokeWidth={1.8} />
-                    In Rechnung umwandeln
+                    {t('orders.convertToInvoice')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' &&
                 settings.features.partial_and_credit_notes &&
                 selected?.status !== 'canceled' ? (
                   <Button type="button" variant="secondary" onClick={() => void createPartialInvoice()}>
-                    Teilrechnung / Akonto
+                    {t('orders.partialInvoice')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && selected?.status !== 'invoiced' ? (
                   <Button type="button" variant="danger" onClick={() => void remove()}>
-                    Löschen
+                    {t('common.delete')}
                   </Button>
                 ) : null}
               </div>

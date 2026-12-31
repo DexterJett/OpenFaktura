@@ -11,6 +11,7 @@ import type { AppDatabase } from './database'
 import { mapTimeEntry } from './mappers'
 import { getOrder } from './ordersRepo'
 import { getSettings } from './settingsRepo'
+import { fail } from '../../shared/i18n/fail'
 
 function nowIso(): string {
   return new Date().toISOString()
@@ -29,32 +30,32 @@ const TIME_SELECT = `
 
 function normalizeInput(db: AppDatabase, input: TimeEntryInput): TimeEntryInput {
   if (!getCustomer(db, input.customerId)) {
-    throw new Error('Bitte wählen Sie einen Kunden.')
+    fail('errors.chooseCustomer')
   }
   if (input.orderId) {
     const order = getOrder(db, input.orderId)
     if (!order) {
-      throw new Error('Der verknüpfte Auftrag wurde nicht gefunden.')
+      fail('errors.linkedOrderNotFound')
     }
     if (order.customerId !== input.customerId) {
-      throw new Error('Der Auftrag gehört nicht zum gewählten Kunden.')
+      fail('errors.orderWrongCustomer')
     }
   }
   const workDate = input.workDate.trim() || todayIsoDate()
   if (!isIsoDate(workDate)) {
-    throw new Error('Arbeitsdatum ist ungültig.')
+    fail('errors.timeDateInvalid')
   }
   const description = input.description.trim()
   if (!description) {
-    throw new Error('Bitte eine Beschreibung der Arbeit angeben.')
+    fail('errors.timeDescriptionRequired')
   }
   const hourlyRate = Number(input.hourlyRate)
   if (!Number.isFinite(hourlyRate) || hourlyRate < 0) {
-    throw new Error('Stundensatz ist ungültig.')
+    fail('errors.hourlyRateInvalid')
   }
   const vatRate = getSettings(db).vat.vatMode === 'not_vat_liable' ? 0 : Number(input.vatRate)
   if (!Number.isFinite(vatRate) || vatRate < 0) {
-    throw new Error('MWST-Satz ist ungültig.')
+    fail('errors.vatRateInvalid')
   }
 
   return {
@@ -140,7 +141,7 @@ export function createTimeEntry(db: AppDatabase, input: TimeEntryInput): TimeEnt
   const created = db.get<{ id: number }>('SELECT last_insert_rowid() AS id')
   const entry = created ? getTimeEntry(db, created.id) : undefined
   if (!entry) {
-    throw new Error('Zeiteintrag konnte nicht gespeichert werden.')
+    fail('errors.timeSaveFailed')
   }
   return entry
 }
@@ -148,10 +149,10 @@ export function createTimeEntry(db: AppDatabase, input: TimeEntryInput): TimeEnt
 export function updateTimeEntry(db: AppDatabase, id: number, input: TimeEntryInput): TimeEntry {
   const existing = getTimeEntry(db, id)
   if (!existing) {
-    throw new Error('Zeiteintrag wurde nicht gefunden.')
+    fail('errors.timeNotFound')
   }
   if (existing.billedInvoiceId) {
-    throw new Error('Abgerechnete Zeiteinträge können nicht mehr bearbeitet werden.')
+    fail('errors.timeBilledLocked')
   }
   const data = normalizeInput(db, input)
   db.run(
@@ -178,7 +179,7 @@ export function updateTimeEntry(db: AppDatabase, id: number, input: TimeEntryInp
   db.persist()
   const updated = getTimeEntry(db, id)
   if (!updated) {
-    throw new Error('Zeiteintrag konnte nicht aktualisiert werden.')
+    fail('errors.timeUpdateFailed')
   }
   return updated
 }
@@ -186,10 +187,10 @@ export function updateTimeEntry(db: AppDatabase, id: number, input: TimeEntryInp
 export function deleteTimeEntry(db: AppDatabase, id: number): void {
   const existing = getTimeEntry(db, id)
   if (!existing) {
-    throw new Error('Zeiteintrag wurde nicht gefunden.')
+    fail('errors.timeNotFound')
   }
   if (existing.billedInvoiceId) {
-    throw new Error('Abgerechnete Zeiteinträge können nicht gelöscht werden.')
+    fail('errors.timeBilledDelete')
   }
   db.run('DELETE FROM time_entries WHERE id = ?', [id])
   db.persist()

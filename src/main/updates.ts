@@ -1,5 +1,6 @@
 import { app, ipcMain, shell, type BrowserWindow } from 'electron'
 import electronUpdater from 'electron-updater'
+import { t } from '../shared/i18n'
 import { IpcChannels } from '../shared/ipc'
 import { isMacSignatureError } from '../shared/macSignature'
 import {
@@ -34,12 +35,12 @@ function logUpdateError(context: string, error: unknown): void {
 function friendlyError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error)
   if (/net::|ENOTFOUND|ECONN|offline|network|getaddrinfo/i.test(raw)) {
-    return 'Keine Verbindung zum Update-Server. Bitte Internetverbindung prüfen.'
+    return t('updates.noNetwork')
   }
   if (/404|No published versions|Unable to find latest version|releases/i.test(raw)) {
-    return 'Es wurde noch kein veröffentlichtes Update gefunden.'
+    return t('updates.noRelease')
   }
-  return 'Die Update-Prüfung ist fehlgeschlagen.'
+  return t('updates.checkFailed')
 }
 
 async function openReleasesPage(): Promise<void> {
@@ -53,8 +54,8 @@ function applyManualMacUpdateHint(version: string | null): void {
     progressPercent: null,
     canAutoInstall: false,
     message: version
-      ? `Version ${version} ist verfügbar. Bitte die neue Version von der Release-Seite laden.`
-      : 'Eine neue Version ist verfügbar. Bitte die neue Version von der Release-Seite laden.'
+      ? t('updates.availableUnsigned', { version })
+      : t('updates.availableGeneric')
   })
 }
 
@@ -76,7 +77,7 @@ export async function checkForUpdates(options: { silent: boolean }): Promise<Upd
   checking = true
   setState({
     status: 'checking',
-    message: options.silent ? null : 'Es wird nach Updates gesucht…',
+    message: options.silent ? null : t('updates.checking'),
     progressPercent: null
   })
 
@@ -86,7 +87,7 @@ export async function checkForUpdates(options: { silent: boolean }): Promise<Upd
       setState({
         status: 'not-available',
         availableVersion: null,
-        message: options.silent ? null : `OpenFaktura ist aktuell (Version ${state.currentVersion}).`
+        message: options.silent ? null : t('updates.upToDate', { version: state.currentVersion })
       })
       return state
     }
@@ -99,7 +100,7 @@ export async function checkForUpdates(options: { silent: boolean }): Promise<Upd
     setState({
       status: 'available',
       availableVersion: result.updateInfo.version,
-      message: `Version ${result.updateInfo.version} verfügbar`
+      message: t('updates.available', { version: result.updateInfo.version })
     })
     return state
   } catch (error) {
@@ -153,7 +154,9 @@ export async function downloadUpdate(): Promise<UpdateState> {
   setState({
     status: 'downloading',
     progressPercent: 0,
-    message: state.availableVersion ? `Version ${state.availableVersion} wird geladen` : 'Update wird geladen'
+    message: state.availableVersion
+      ? t('updates.bannerDownloading', { version: state.availableVersion })
+      : t('updates.downloadingFallback')
   })
 
   try {
@@ -209,8 +212,8 @@ export async function registerUpdateHandlers(getWindow: () => BrowserWindow | nu
       status: 'downloading',
       progressPercent: progress.percent,
       message: state.availableVersion
-        ? `Version ${state.availableVersion} wird geladen`
-        : 'Update wird geladen'
+        ? t('updates.bannerDownloading', { version: state.availableVersion })
+        : t('updates.downloadingFallback')
     })
   })
 
@@ -219,7 +222,7 @@ export async function registerUpdateHandlers(getWindow: () => BrowserWindow | nu
       status: 'downloaded',
       availableVersion: info.version,
       progressPercent: 100,
-      message: `Version ${info.version} ist bereit`
+      message: t('updates.bannerReady', { version: info.version })
     })
   })
 

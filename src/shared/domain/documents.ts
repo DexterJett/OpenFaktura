@@ -1,3 +1,4 @@
+import { resolveDocumentLanguage } from '../i18n/locales'
 import type {
   AppSettings,
   CalculationLineInput,
@@ -108,6 +109,10 @@ export function emptyInvoice(
     status: 'draft',
     currency: settings.bank.defaultCurrency,
     notes: '',
+    documentLanguage: resolveDocumentLanguage({
+      customerLanguage: customer?.documentLanguage,
+      defaultLanguage: settings.documentLanguage
+    }),
     items: []
   }
 }
@@ -135,7 +140,11 @@ export function applyCustomerToInvoice(invoice: InvoiceInput, customer: Customer
     siteStreet: customer.siteStreet,
     siteZip: customer.siteZip,
     siteCity: customer.siteCity,
-    siteNotes: customer.siteNotes
+    siteNotes: customer.siteNotes,
+    documentLanguage: resolveDocumentLanguage({
+      customerLanguage: customer.documentLanguage,
+      defaultLanguage: invoice.documentLanguage
+    })
   }
 }
 
@@ -157,6 +166,10 @@ export function emptyQuote(settings: AppSettings, customer?: Customer | null): Q
     status: 'draft',
     currency: settings.bank.defaultCurrency,
     notes: '',
+    documentLanguage: resolveDocumentLanguage({
+      customerLanguage: customer?.documentLanguage,
+      defaultLanguage: settings.documentLanguage
+    }),
     items: []
   }
 }
@@ -173,7 +186,11 @@ export function applyCustomerToQuote(quote: QuoteInput, customer: Customer): Quo
     siteStreet: customer.siteStreet,
     siteZip: customer.siteZip,
     siteCity: customer.siteCity,
-    siteNotes: customer.siteNotes
+    siteNotes: customer.siteNotes,
+    documentLanguage: resolveDocumentLanguage({
+      customerLanguage: customer.documentLanguage,
+      defaultLanguage: quote.documentLanguage
+    })
   }
 }
 

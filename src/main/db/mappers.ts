@@ -1,3 +1,4 @@
+import { parseAppLocale, parseCustomerDocumentLanguage } from '../../shared/i18n/locales'
 import type {
   CatalogItem,
   CatalogItemType,
@@ -43,6 +44,7 @@ export function mapCustomer(row: Record<string, unknown>): Customer {
     siteCity: String(row.site_city ?? ''),
     siteNotes: String(row.site_notes ?? ''),
     notes: String(row.notes ?? ''),
+    documentLanguage: parseCustomerDocumentLanguage(row.document_language),
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? '')
   }
@@ -130,6 +132,7 @@ export function mapInvoice(row: Record<string, unknown>, items: DocumentLineItem
     grandTotal: Number(row.grand_total ?? 0),
     qrReference: String(row.qr_reference ?? ''),
     notes: String(row.notes ?? ''),
+    documentLanguage: parseAppLocale(row.document_language),
     items,
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? '')
@@ -160,6 +163,7 @@ export function mapQuote(row: Record<string, unknown>, items: DocumentLineItem[]
     vatTotal: Number(row.vat_total ?? 0),
     grandTotal: Number(row.grand_total ?? 0),
     notes: String(row.notes ?? ''),
+    documentLanguage: parseAppLocale(row.document_language),
     convertedOrderId: row.converted_order_id == null ? null : Number(row.converted_order_id),
     convertedInvoiceId: row.converted_invoice_id == null ? null : Number(row.converted_invoice_id),
     items,
@@ -253,6 +257,7 @@ export function mapWorkReport(row: Record<string, unknown>, items: WorkReportIte
     signedByCustomer: String(row.signed_by_customer ?? ''),
     signedByStaff: String(row.signed_by_staff ?? ''),
     status: row.status as WorkReportStatus,
+    documentLanguage: parseAppLocale(row.document_language),
     items,
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? '')

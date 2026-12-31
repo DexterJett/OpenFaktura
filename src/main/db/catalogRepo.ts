@@ -1,6 +1,7 @@
 import type { CatalogItem, CatalogItemInput, CatalogItemType } from '../../shared/types'
 import type { AppDatabase } from './database'
 import { mapCatalogItem } from './mappers'
+import { fail } from '../../shared/i18n/fail'
 
 const ITEM_TYPES: CatalogItemType[] = ['service', 'product', 'text']
 
@@ -11,10 +12,10 @@ function nowIso(): string {
 function normalizeInput(input: CatalogItemInput): CatalogItemInput {
   const name = input.name.trim()
   if (!name) {
-    throw new Error('Bezeichnung ist erforderlich.')
+    fail('errors.catalogNameRequired')
   }
   if (!ITEM_TYPES.includes(input.itemType)) {
-    throw new Error('Ungültiger Katalogtyp.')
+    fail('errors.catalogTypeInvalid')
   }
   return {
     ...input,
@@ -83,7 +84,7 @@ export function createCatalogItem(db: AppDatabase, input: CatalogItemInput): Cat
     'SELECT * FROM catalog_items ORDER BY id DESC LIMIT 1'
   )
   if (!created) {
-    throw new Error('Katalogeintrag konnte nicht gespeichert werden.')
+    fail('errors.catalogSaveFailed')
   }
   return mapCatalogItem(created)
 }
@@ -94,7 +95,7 @@ export function updateCatalogItem(
   input: CatalogItemInput
 ): CatalogItem {
   if (!getCatalogItem(db, id)) {
-    throw new Error('Katalogeintrag wurde nicht gefunden.')
+    fail('errors.catalogNotFound')
   }
   const data = normalizeInput(input)
   db.run(
@@ -117,14 +118,14 @@ export function updateCatalogItem(
   db.persist()
   const updated = getCatalogItem(db, id)
   if (!updated) {
-    throw new Error('Katalogeintrag konnte nicht aktualisiert werden.')
+    fail('errors.catalogUpdateFailed')
   }
   return updated
 }
 
 export function deleteCatalogItem(db: AppDatabase, id: number): void {
   if (!getCatalogItem(db, id)) {
-    throw new Error('Katalogeintrag wurde nicht gefunden.')
+    fail('errors.catalogNotFound')
   }
   db.run('DELETE FROM catalog_items WHERE id = ?', [id])
   db.persist()

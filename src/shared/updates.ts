@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 export type UpdateStatus =
   | 'idle'
   | 'unsupported'
@@ -31,7 +33,7 @@ export function createInitialUpdateState(
     currentVersion,
     availableVersion: null,
     progressPercent: null,
-    message: packaged ? null : 'Updates sind nur in der installierten Desktop-App verfügbar.',
+    message: packaged ? null : t('updates.unpackaged'),
     packaged,
     canAutoInstall: packaged && canAutoInstall,
     releasesUrl: GITHUB_RELEASES_URL
@@ -47,51 +49,51 @@ export function shouldShowUpdateBanner(state: UpdateState | null): boolean {
 
 export function updateBannerTitle(state: UpdateState): string {
   if (state.status === 'downloaded' && state.availableVersion) {
-    return `Version ${state.availableVersion} ist bereit`
+    return t('updates.bannerReady', { version: state.availableVersion })
   }
   if (state.status === 'downloading' && state.availableVersion) {
-    return `Version ${state.availableVersion} wird geladen`
+    return t('updates.bannerDownloading', { version: state.availableVersion })
   }
   if (state.availableVersion) {
-    return `Version ${state.availableVersion} verfügbar`
+    return t('updates.bannerAvailable', { version: state.availableVersion })
   }
-  return 'Update verfügbar'
+  return t('updates.bannerFallback')
 }
 
 export function updatePrimaryActionLabel(state: UpdateState): string {
   if (!state.canAutoInstall) {
-    return 'Download-Seite öffnen'
+    return t('updates.openDownloadPage')
   }
   if (state.status === 'downloaded') {
-    return 'Neu starten & installieren'
+    return t('updates.restartAndInstall')
   }
-  return 'Jetzt aktualisieren'
+  return t('updates.updateNow')
 }
 
 export function manualUpdateFeedback(state: UpdateState): string {
   if (!state.packaged) {
-    return 'Updates sind nur in der installierten Desktop-App verfügbar.'
+    return t('updates.unpackaged')
   }
   if (state.status === 'not-available') {
-    return `OpenFaktura ist aktuell (Version ${state.currentVersion}).`
+    return t('updates.upToDate', { version: state.currentVersion })
   }
   if (state.status === 'available' && state.availableVersion) {
     if (!state.canAutoInstall) {
-      return `Version ${state.availableVersion} ist verfügbar. Auf diesem Mac bitte die neue Version von der Release-Seite laden, weil die App noch nicht signiert ist.`
+      return t('updates.availableUnsigned', { version: state.availableVersion })
     }
-    return `Version ${state.availableVersion} ist verfügbar.`
+    return t('updates.available', { version: state.availableVersion })
   }
   if (state.status === 'downloading') {
-    return `Update wird geladen (${Math.round(state.progressPercent ?? 0)} %).`
+    return t('updates.downloading', { percent: Math.round(state.progressPercent ?? 0) })
   }
   if (state.status === 'downloaded' && state.availableVersion) {
-    return `Version ${state.availableVersion} ist bereit zur Installation.`
+    return t('updates.ready', { version: state.availableVersion })
   }
   if (state.status === 'error') {
-    return state.message || 'Die Update-Prüfung ist fehlgeschlagen.'
+    return state.message || t('updates.checkFailed')
   }
   if (state.status === 'checking') {
-    return 'Es wird nach Updates gesucht…'
+    return t('updates.checking')
   }
-  return `Aktuelle Version: ${state.currentVersion}`
+  return t('updates.currentVersionFallback', { version: state.currentVersion })
 }

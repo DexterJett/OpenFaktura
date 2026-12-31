@@ -2,8 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { DEFAULT_DUNNING_SETTINGS } from '@shared/defaults'
 import { previewNumberRange } from '@shared/domain/numberRange'
 import {
-  FEATURE_LABELS,
-  NUMBER_RANGE_LABELS,
+  APP_LOCALES,
+  LOCALE_NATIVE_NAMES,
+  resolveUiLocale,
+  translate,
+  type AppLocale,
+  type UiLanguageSetting
+} from '@shared/i18n'
+import {
   type AppSettings,
   type CurrencyCode,
   type FeatureToggles,
@@ -18,17 +24,19 @@ import { errorMessage } from '../lib/errors'
 import { useEffectsPreference } from '../hooks/useEffectsPreference'
 import { useToast } from '../components/ToastProvider'
 import { useTheme } from '../theme/ThemeProvider'
+import { useI18n } from '../i18n/I18nProvider'
 
 const TABS = [
-  { id: 'company', label: 'Firmendaten & Logo' },
-  { id: 'bank', label: 'Bank & Währung' },
-  { id: 'vat', label: 'MWST' },
-  { id: 'numbers', label: 'Nummernkreise' },
-  { id: 'modules', label: 'Module' },
-  { id: 'dunning', label: 'Mahnwesen' },
-  { id: 'appearance', label: 'Darstellung' },
-  { id: 'backup', label: 'Backup' },
-  { id: 'about', label: 'Über / Updates' }
+  { id: 'company', labelKey: 'settings.tabs.company' },
+  { id: 'bank', labelKey: 'settings.tabs.bank' },
+  { id: 'vat', labelKey: 'settings.tabs.vat' },
+  { id: 'numbers', labelKey: 'settings.tabs.numbers' },
+  { id: 'modules', labelKey: 'settings.tabs.modules' },
+  { id: 'dunning', labelKey: 'settings.tabs.dunning' },
+  { id: 'language', labelKey: 'settings.tabs.language' },
+  { id: 'appearance', labelKey: 'settings.tabs.appearance' },
+  { id: 'backup', labelKey: 'settings.tabs.backup' },
+  { id: 'about', labelKey: 'settings.tabs.about' }
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -45,9 +53,13 @@ export function SettingsPage({
   const [error, setError] = useState('')
   const toast = useToast()
   const { theme, setTheme } = useTheme()
+  const { t, systemLocale } = useI18n()
   const [effectsEnabled, setEffectsEnabled] = useEffectsPreference()
 
-  const rangeKeys = useMemo(() => Object.keys(NUMBER_RANGE_LABELS) as NumberRangeKey[], [])
+  const rangeKeys = useMemo(
+    () => ['customers', 'quotes', 'orders', 'invoices', 'credit_notes', 'work_reports'] as NumberRangeKey[],
+    []
+  )
 
   useEffect(() => {
     void window.openfaktura.settings
@@ -69,7 +81,7 @@ export function SettingsPage({
       const saved = await window.openfaktura.settings.update(draft)
       setDraft(saved)
       onSaved(saved)
-      toast.success('Einstellungen wurden gespeichert.')
+      toast.success(t('settings.saved'))
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -91,7 +103,7 @@ export function SettingsPage({
     try {
       const result = await window.openfaktura.backup.export()
       if (!result.canceled) {
-        toast.success(`Backup gespeichert: ${result.filePath}`)
+        toast.success(t('settings.backupSaved', { path: result.filePath ?? '' }))
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -99,7 +111,7 @@ export function SettingsPage({
   }
 
   async function importBackup(): Promise<void> {
-    if (!window.confirm('Der aktuelle Datenbestand wird durch das Backup ersetzt. Fortfahren?')) {
+    if (!window.confirm(t('settings.confirmRestore'))) {
       return
     }
     setError('')
@@ -109,7 +121,7 @@ export function SettingsPage({
         const refreshed = await window.openfaktura.settings.get()
         setDraft(refreshed)
         onSaved(refreshed)
-        toast.success('Backup wurde wiederhergestellt.')
+        toast.success(t('settings.backupRestored'))
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -119,13 +131,13 @@ export function SettingsPage({
   return (
     <div>
       <PageHeader
-        title="Einstellungen"
-        subtitle="Firmendaten, Bankverbindung, MWST, Nummernkreise, Module, Darstellung, Sicherung und Updates."
+        title={t('settings.title')}
+        subtitle={t('settings.subtitle')}
         actions={
-          tab !== 'backup' && tab !== 'appearance' && tab !== 'about' ? (
+          tab !== 'backup' && tab !== 'appearance' && tab !== 'about' && tab !== 'language' ? (
             <Button onClick={() => void save()}>
               <Save className="h-4 w-4" strokeWidth={1.8} />
-              Speichern
+              {t('common.save')}
             </Button>
           ) : null
         }
@@ -143,7 +155,7 @@ export function SettingsPage({
               setError('')
             }}
           >
-            {item.label}
+            {t(item.labelKey)}
           </button>
         ))}
       </div>
@@ -151,77 +163,77 @@ export function SettingsPage({
       {tab === 'company' ? (
         <Card className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Firmenname">
+            <Field label={t('settings.companyName')}>
               <Input
                 value={draft.company.companyName}
                 onChange={(event) => patch('company', { ...draft.company, companyName: event.target.value })}
               />
             </Field>
-            <Field label="Rechtsform">
+            <Field label={t('settings.legalForm')}>
               <Input
                 value={draft.company.legalForm}
                 onChange={(event) => patch('company', { ...draft.company, legalForm: event.target.value })}
               />
             </Field>
-            <Field label="Strasse">
+            <Field label={t('common.street')}>
               <Input
                 value={draft.company.street}
                 onChange={(event) => patch('company', { ...draft.company, street: event.target.value })}
               />
             </Field>
-            <Field label="PLZ">
+            <Field label={t('common.zip')}>
               <Input
                 value={draft.company.zip}
                 onChange={(event) => patch('company', { ...draft.company, zip: event.target.value })}
               />
             </Field>
-            <Field label="Ort">
+            <Field label={t('common.city')}>
               <Input
                 value={draft.company.city}
                 onChange={(event) => patch('company', { ...draft.company, city: event.target.value })}
               />
             </Field>
-            <Field label="Land">
+            <Field label={t('common.country')}>
               <Input
                 value={draft.company.country}
                 onChange={(event) => patch('company', { ...draft.company, country: event.target.value })}
               />
             </Field>
-            <Field label="E-Mail">
+            <Field label={t('common.email')}>
               <Input
                 value={draft.company.email}
                 onChange={(event) => patch('company', { ...draft.company, email: event.target.value })}
               />
             </Field>
-            <Field label="Telefon">
+            <Field label={t('common.phone')}>
               <Input
                 value={draft.company.phone}
                 onChange={(event) => patch('company', { ...draft.company, phone: event.target.value })}
               />
             </Field>
-            <Field label="Website">
+            <Field label={t('settings.website')}>
               <Input
                 value={draft.company.website}
                 onChange={(event) => patch('company', { ...draft.company, website: event.target.value })}
               />
             </Field>
-            <Field label="MWST-Nummer">
+            <Field label={t('settings.vatNumber')}>
               <Input
                 value={draft.company.vatNumber}
                 onChange={(event) => patch('company', { ...draft.company, vatNumber: event.target.value })}
               />
             </Field>
           </div>
-          <Field label="Fusszeile">
+          <Field label={t('settings.footer')}>
             <Textarea
               value={draft.company.footerText}
               onChange={(event) => patch('company', { ...draft.company, footerText: event.target.value })}
             />
           </Field>
-          <Field label="Logo">
+          <Field label={t('settings.logo')}>
             <div className="flex items-center gap-3">
               <label className="inline-flex cursor-pointer items-center rounded-xl border border-line bg-control px-3.5 py-2 text-sm font-medium hover:bg-paper">
-                Logo auswählen
+                {t('settings.chooseLogo')}
                 <input
                   type="file"
                   accept="image/*"
@@ -230,49 +242,49 @@ export function SettingsPage({
                 />
               </label>
               <span className="text-sm text-muted">
-                {draft.company.logoDataUrl ? 'Logo hinterlegt' : 'Keine Datei ausgewählt'}
+                {draft.company.logoDataUrl ? t('settings.logoPresent') : t('settings.noFile')}
               </span>
             </div>
           </Field>
           {draft.company.logoDataUrl ? (
-            <img src={draft.company.logoDataUrl} alt="Logo-Vorschau" className="h-16 rounded-xl bg-control object-contain" />
+            <img src={draft.company.logoDataUrl} alt={t('settings.logoPreview')} className="h-16 rounded-xl bg-control object-contain" />
           ) : null}
         </Card>
       ) : null}
 
       {tab === 'bank' ? (
         <Card className="grid gap-3 md:grid-cols-2">
-          <Field label="Kontoinhaber">
+          <Field label={t('settings.accountHolder')}>
             <Input
               value={draft.bank.accountHolder}
               onChange={(event) => patch('bank', { ...draft.bank, accountHolder: event.target.value })}
             />
           </Field>
-          <Field label="Bank">
+          <Field label={t('settings.bank')}>
             <Input
               value={draft.bank.bankName}
               onChange={(event) => patch('bank', { ...draft.bank, bankName: event.target.value })}
             />
           </Field>
-          <Field label="IBAN">
+          <Field label={t('settings.iban')}>
             <Input
               value={draft.bank.iban}
               onChange={(event) => patch('bank', { ...draft.bank, iban: event.target.value })}
             />
           </Field>
-          <Field label="QR-IBAN (optional)">
+          <Field label={t('settings.qrIban')}>
             <Input
               value={draft.bank.qrIban}
               onChange={(event) => patch('bank', { ...draft.bank, qrIban: event.target.value })}
             />
           </Field>
-          <Field label="BIC">
+          <Field label={t('settings.bic')}>
             <Input
               value={draft.bank.bic}
               onChange={(event) => patch('bank', { ...draft.bank, bic: event.target.value })}
             />
           </Field>
-          <Field label="Zahlungsziel in Tagen">
+          <Field label={t('settings.paymentTerms')}>
             <Input
               type="number"
               value={draft.bank.defaultPaymentTermsDays}
@@ -281,7 +293,7 @@ export function SettingsPage({
               }
             />
           </Field>
-          <Field label="Standardwährung">
+          <Field label={t('settings.defaultCurrency')}>
             <Select
               value={draft.bank.defaultCurrency}
               onChange={(event) =>
@@ -298,7 +310,7 @@ export function SettingsPage({
               checked={draft.bank.roundFiveRappen}
               onChange={(event) => patch('bank', { ...draft.bank, roundFiveRappen: event.target.checked })}
             />
-            CHF-Beträge auf 5 Rappen runden
+            {t('settings.roundFiveRappen')}
           </label>
         </Card>
       ) : null}
@@ -306,16 +318,16 @@ export function SettingsPage({
       {tab === 'vat' ? (
         <Card className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="MWST-Modus">
+            <Field label={t('settings.vatMode')}>
               <Select
                 value={draft.vat.vatMode}
                 onChange={(event) => patch('vat', { ...draft.vat, vatMode: event.target.value as VatMode })}
               >
-                <option value="vat_liable">MWST-pflichtig</option>
-                <option value="not_vat_liable">Nicht MWST-pflichtig / Kleinunternehmen</option>
+                <option value="vat_liable">{t('settings.vatLiable')}</option>
+                <option value="not_vat_liable">{t('settings.notVatLiable')}</option>
               </Select>
             </Field>
-            <Field label="Standard-MWST-Satz">
+            <Field label={t('settings.defaultVatRate')}>
               <Select
                 value={draft.vat.defaultVatRateId}
                 onChange={(event) => patch('vat', { ...draft.vat, defaultVatRateId: event.target.value })}
@@ -358,7 +370,7 @@ export function SettingsPage({
                     patch('vat', { ...draft.vat, rates: draft.vat.rates.filter((_, itemIndex) => itemIndex !== index) })
                   }
                 >
-                  Entfernen
+                  {t('common.remove')}
                 </Button>
               </div>
             ))}
@@ -367,11 +379,11 @@ export function SettingsPage({
             type="button"
             variant="secondary"
             onClick={() => {
-              const next: VatRate = { id: `custom-${Date.now()}`, name: 'Neuer Satz', rate: 0 }
+              const next: VatRate = { id: `custom-${Date.now()}`, name: t('settings.newRate'), rate: 0 }
               patch('vat', { ...draft.vat, rates: [...draft.vat.rates, next] })
             }}
           >
-            MWST-Satz hinzufügen
+            {t('settings.addVatRate')}
           </Button>
         </Card>
       ) : null}
@@ -382,9 +394,9 @@ export function SettingsPage({
             const range = draft.numberRanges[key]
             return (
               <div key={key} className="rounded-xl border border-line p-3">
-                <p className="mb-3 text-sm font-semibold">{NUMBER_RANGE_LABELS[key]}</p>
+                <p className="mb-3 text-sm font-semibold">{t(`labels.numberRanges.${key}`)}</p>
                 <div className="grid gap-3 md:grid-cols-4">
-                  <Field label="Präfix">
+                  <Field label={t('settings.prefix')}>
                     <Input
                       value={range.prefix}
                       onChange={(event) =>
@@ -395,7 +407,7 @@ export function SettingsPage({
                       }
                     />
                   </Field>
-                  <Field label="Muster">
+                  <Field label={t('settings.pattern')}>
                     <Input
                       value={range.pattern}
                       onChange={(event) =>
@@ -406,7 +418,7 @@ export function SettingsPage({
                       }
                     />
                   </Field>
-                  <Field label="Nächste Nummer">
+                  <Field label={t('settings.nextNumber')}>
                     <Input
                       type="number"
                       value={range.nextNumber}
@@ -418,7 +430,7 @@ export function SettingsPage({
                       }
                     />
                   </Field>
-                  <Field label="Stellen">
+                  <Field label={t('settings.padding')}>
                     <Input
                       type="number"
                       value={range.padding}
@@ -431,21 +443,21 @@ export function SettingsPage({
                     />
                   </Field>
                 </div>
-                <p className="mt-2 text-xs text-muted">Vorschau: {previewNumberRange(range)}</p>
+                <p className="mt-2 text-xs text-muted">{t('settings.preview', { value: previewNumberRange(range) })}</p>
               </div>
             )
           })}
           <p className="text-xs text-muted">
-            Platzhalter: {'{prefix}'}, {'{year}'}, {'{yy}'}, {'{number}'}, {'{number:4}'}
+            {t('settings.placeholders', { prefix: '{prefix}', year: '{year}', yy: '{yy}', number: '{number}', numberPad: '{number:4}' })}
           </p>
         </Card>
       ) : null}
 
       {tab === 'modules' ? (
         <Card className="space-y-3">
-          {(Object.keys(FEATURE_LABELS) as Array<keyof FeatureToggles>).map((key) => (
+          {(Object.keys(draft.features) as Array<keyof FeatureToggles>).map((key) => (
             <label key={key} className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-sm">
-              <span>{FEATURE_LABELS[key]}</span>
+              <span>{t(`labels.features.${key}`)}</span>
               <input
                 type="checkbox"
                 checked={draft.features[key]}
@@ -461,20 +473,19 @@ export function SettingsPage({
       {tab === 'dunning' ? (
         <Card className="space-y-4">
           <p className="text-sm text-muted">
-            Standardwerte für Zahlungserinnerung, 1. Mahnung und 2. Mahnung. Gebühr und Frist lassen sich beim Erstellen
-            noch anpassen.
+            {t('settings.dunningHint')}
           </p>
           {(
             [
-              ['level1', 'Zahlungserinnerung'],
-              ['level2', '1. Mahnung'],
-              ['level3', '2. Mahnung']
+              ['level1', t('labels.dunningLevel.1')],
+              ['level2', t('labels.dunningLevel.2')],
+              ['level3', t('labels.dunningLevel.3')]
             ] as const
           ).map(([key, label]) => (
             <div key={key} className="rounded-xl border border-line p-3">
               <p className="mb-3 text-sm font-semibold">{label}</p>
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Frist in Tagen">
+                <Field label={t('settings.graceDays')}>
                   <Input
                     type="number"
                     value={(draft.dunning ?? DEFAULT_DUNNING_SETTINGS)[key].graceDays}
@@ -489,7 +500,7 @@ export function SettingsPage({
                     }
                   />
                 </Field>
-                <Field label="Mahngebühr">
+                <Field label={t('settings.dunningFee')}>
                   <Input
                     type="number"
                     step="0.05"
@@ -511,24 +522,80 @@ export function SettingsPage({
         </Card>
       ) : null}
 
+      {tab === 'language' ? (
+        <Card className="space-y-4">
+          <div>
+            <p className="text-sm font-semibold">{t('settings.languageTitle')}</p>
+            <p className="mt-1 text-sm text-muted">{t('settings.languageHint')}</p>
+          </div>
+          <Field label={t('settings.uiLanguage')}>
+            <Select
+              value={draft.uiLanguage}
+              onChange={(event) => {
+                const uiLanguage = event.target.value as UiLanguageSetting
+                const next = { ...draft, uiLanguage }
+                setDraft(next)
+                void window.openfaktura.settings.update(next).then((saved) => {
+                  setDraft(saved)
+                  onSaved(saved)
+                  toast.success(
+                    translate(resolveUiLocale(saved.uiLanguage, systemLocale), 'settings.languageSaved')
+                  )
+                }).catch((err: unknown) => setError(errorMessage(err)))
+              }}
+            >
+              <option value="system">{t('settings.uiLanguageSystem')}</option>
+              {APP_LOCALES.map((locale) => (
+                <option key={locale} value={locale}>
+                  {LOCALE_NATIVE_NAMES[locale]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('settings.documentLanguage')}>
+            <Select
+              value={draft.documentLanguage}
+              onChange={(event) => {
+                const documentLanguage = event.target.value as AppLocale
+                const next = { ...draft, documentLanguage }
+                setDraft(next)
+                void window.openfaktura.settings.update(next).then((saved) => {
+                  setDraft(saved)
+                  onSaved(saved)
+                  toast.success(
+                    translate(resolveUiLocale(saved.uiLanguage, systemLocale), 'settings.languageSaved')
+                  )
+                }).catch((err: unknown) => setError(errorMessage(err)))
+              }}
+            >
+              {APP_LOCALES.map((locale) => (
+                <option key={locale} value={locale}>
+                  {LOCALE_NATIVE_NAMES[locale]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </Card>
+      ) : null}
+
       {tab === 'appearance' ? (
         <Card className="space-y-4">
           <div>
-            <p className="text-sm font-semibold">Erscheinungsbild</p>
-            <p className="mt-1 text-sm text-muted">Hell oder Dunkel, unabhängig von den Firmeneinstellungen.</p>
+            <p className="text-sm font-semibold">{t('settings.appearanceTitle')}</p>
+            <p className="mt-1 text-sm text-muted">{t('settings.appearanceHint')}</p>
             <div className="mt-3 flex gap-2">
               <Button variant={theme === 'light' ? 'primary' : 'secondary'} onClick={() => setTheme('light')}>
-                Hell
+                {t('theme.light')}
               </Button>
               <Button variant={theme === 'dark' ? 'primary' : 'secondary'} onClick={() => setTheme('dark')}>
-                Dunkel
+                {t('theme.dark')}
               </Button>
             </div>
           </div>
           <label className="flex items-center justify-between rounded-xl border border-line px-3 py-3 text-sm">
             <span>
-              <span className="block font-medium">Effekte & Animationen</span>
-              <span className="text-muted">Konfetti, Übergänge und Zahlenanimationen. Standardmässig aktiv.</span>
+              <span className="block font-medium">{t('settings.effectsTitle')}</span>
+              <span className="text-muted">{t('settings.effectsHint')}</span>
             </span>
             <input
               type="checkbox"
@@ -542,15 +609,15 @@ export function SettingsPage({
       {tab === 'backup' ? (
         <Card className="space-y-4">
           <p className="text-sm text-muted">
-            Exportiert alle Tabellen als JSON-Datei. Die Wiederherstellung ersetzt den lokalen Datenbestand.
+            {t('settings.backupHint')}
           </p>
           <div className="flex gap-2">
             <Button onClick={() => void exportBackup()}>
               <DatabaseBackup className="h-4 w-4" strokeWidth={1.8} />
-              Backup exportieren
+              {t('settings.exportBackup')}
             </Button>
             <Button variant="secondary" onClick={() => void importBackup()}>
-              Backup wiederherstellen
+              {t('settings.restoreBackup')}
             </Button>
           </div>
         </Card>
