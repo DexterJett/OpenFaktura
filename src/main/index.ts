@@ -3,7 +3,10 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { AppDatabase } from './db/database'
 import { registerIpcHandlers } from './ipc'
+import { installApplicationMenu } from './menu'
 import { registerUpdateHandlers, startSilentUpdateCheck } from './updates'
+
+app.setName('OpenFaktura')
 
 function resolvePreloadPath(): string {
   const candidates = [
@@ -18,7 +21,8 @@ function resolveAppIcon(): string | undefined {
     join(process.resourcesPath ?? '', 'icon.ico'),
     join(process.resourcesPath ?? '', 'icon.png'),
     join(__dirname, '../../build/icon.ico'),
-    join(__dirname, '../../build/icon.png')
+    join(__dirname, '../../build/icon.png'),
+    join(__dirname, '../../build/icon.icns')
   ]
   return candidates.find((candidate) => candidate && existsSync(candidate))
 }
@@ -33,7 +37,7 @@ function createWindow(): void {
     minWidth: 1024,
     minHeight: 700,
     show: false,
-    autoHideMenuBar: true,
+    autoHideMenuBar: process.platform !== 'darwin',
     title: 'OpenFaktura',
     icon: resolveAppIcon(),
     backgroundColor: '#f4f1ea',
@@ -62,10 +66,11 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
+  installApplicationMenu()
   const dbPath = join(app.getPath('userData'), 'openfaktura.db')
   database = await AppDatabase.open(dbPath)
   registerIpcHandlers(database, () => mainWindow, app.getVersion(), app.getPath('userData'))
-  registerUpdateHandlers(() => mainWindow)
+  await registerUpdateHandlers(() => mainWindow)
   createWindow()
   startSilentUpdateCheck()
 

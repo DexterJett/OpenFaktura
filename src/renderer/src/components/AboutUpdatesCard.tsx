@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { manualUpdateFeedback, type UpdateState } from '@shared/updates'
+import { manualUpdateFeedback, updatePrimaryActionLabel, type UpdateState } from '@shared/updates'
 import { Banner, Button, Card } from './ui'
 
 export function AboutUpdatesCard() {
@@ -44,12 +44,12 @@ export function AboutUpdatesCard() {
         </Button>
         {state?.status === 'available' ? (
           <Button variant="secondary" onClick={() => void window.openfaktura.updates.download()}>
-            Jetzt aktualisieren
+            {updatePrimaryActionLabel(state)}
           </Button>
         ) : null}
         {state?.status === 'downloaded' ? (
           <Button variant="secondary" onClick={() => void window.openfaktura.updates.install()}>
-            Neu starten & installieren
+            {updatePrimaryActionLabel(state)}
           </Button>
         ) : null}
       </div>

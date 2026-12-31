@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
+import { isAbsolute, join } from 'node:path'
+import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { IpcChannels } from '../shared/ipc'
 import { getQrBillReadiness } from '../shared/domain/qrBill'
 import type {
@@ -118,6 +118,10 @@ import {
   importWorkReportItemsFromTimeEntries
 } from './workReportImport'
 
+function resolveSaveDefaultPath(defaultPath: string): string {
+  return isAbsolute(defaultPath) ? defaultPath : join(app.getPath('documents'), defaultPath)
+}
+
 async function savePdf(
   getWindow: () => BrowserWindow | null,
   title: string,
@@ -125,15 +129,16 @@ async function savePdf(
   pdf: Buffer
 ): Promise<{ canceled: boolean; filePath?: string }> {
   const window = getWindow()
+  const resolvedDefaultPath = resolveSaveDefaultPath(defaultPath)
   const result = window
     ? await dialog.showSaveDialog(window, {
         title,
-        defaultPath,
+        defaultPath: resolvedDefaultPath,
         filters: [{ name: 'PDF', extensions: ['pdf'] }]
       })
     : await dialog.showSaveDialog({
         title,
-        defaultPath,
+        defaultPath: resolvedDefaultPath,
         filters: [{ name: 'PDF', extensions: ['pdf'] }]
       })
 
@@ -151,15 +156,16 @@ async function saveTextFile(
   contents: string
 ): Promise<{ canceled: boolean; filePath?: string }> {
   const window = getWindow()
+  const resolvedDefaultPath = resolveSaveDefaultPath(defaultPath)
   const result = window
     ? await dialog.showSaveDialog(window, {
         title,
-        defaultPath,
+        defaultPath: resolvedDefaultPath,
         filters: [{ name: 'CSV', extensions: ['csv'] }]
       })
     : await dialog.showSaveDialog({
         title,
-        defaultPath,
+        defaultPath: resolvedDefaultPath,
         filters: [{ name: 'CSV', extensions: ['csv'] }]
       })
 
@@ -430,12 +436,12 @@ export function registerIpcHandlers(
     const result = window
       ? await dialog.showSaveDialog(window, {
           title: 'OpenFaktura Backup exportieren',
-          defaultPath: `openfaktura-backup-${new Date().toISOString().slice(0, 10)}.json`,
+          defaultPath: resolveSaveDefaultPath(`openfaktura-backup-${new Date().toISOString().slice(0, 10)}.json`),
           filters: [{ name: 'JSON', extensions: ['json'] }]
         })
       : await dialog.showSaveDialog({
           title: 'OpenFaktura Backup exportieren',
-          defaultPath: `openfaktura-backup-${new Date().toISOString().slice(0, 10)}.json`,
+          defaultPath: resolveSaveDefaultPath(`openfaktura-backup-${new Date().toISOString().slice(0, 10)}.json`),
           filters: [{ name: 'JSON', extensions: ['json'] }]
         })
 

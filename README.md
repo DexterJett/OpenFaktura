@@ -8,8 +8,10 @@ Die Oberfläche ist auf Deutsch. Firmendaten, MWST, Nummernkreise und optionale 
 
 ## Download & Installation
 
-Die fertige Windows-Version steht auf der GitHub-Releases-Seite:
+Die fertigen Installationsdateien stehen auf der GitHub-Releases-Seite:
 [https://github.com/DexterJett/OpenFaktura/releases/latest](https://github.com/DexterJett/OpenFaktura/releases/latest)
+
+### Windows
 
 1. Die Datei `OpenFaktura-Setup-x.y.z.exe` herunterladen.
 2. Die Setup-Datei doppelklicken und dem Installationsassistenten folgen. Desktop- und Startmenü-Verknüpfungen werden angelegt; das Installationsverzeichnis lässt sich wählen.
@@ -19,11 +21,27 @@ Der Installer ist noch nicht code-signiert. Windows SmartScreen kann deshalb **�
 
 Die Fachdaten liegen lokal im Windows-Benutzerprofil unter `%APPDATA%\OpenFaktura\`: die Datenbank `openfaktura.db` und der Ordner `receipts` für Ausgabenbelege. Eine Deinstallation löscht diese Daten nicht.
 
-Nur die Erstinstallation läuft über die Setup-Datei. Spätere Updates kommen direkt in der App: OpenFaktura sucht beim Start im Hintergrund nach einer neueren Version und zeigt dann den Hinweis **„Version X.Y.Z verfügbar“**. Mit **„Jetzt aktualisieren“** wird das Update geladen, mit **„Neu starten & installieren“** übernommen. Unter **Einstellungen → Über / Updates** lässt sich die Prüfung auch manuell starten. Ohne Zustimmung wird nichts installiert.
+### macOS
+
+1. Die passende DMG-Datei herunterladen:
+   - Apple Silicon (M1, M2, M3, M4 und neuer): `OpenFaktura-x.y.z-arm64.dmg`
+   - Intel-Mac: `OpenFaktura-x.y.z-x64.dmg`
+2. Die DMG öffnen und `OpenFaktura.app` in den Ordner **Programme** ziehen.
+3. OpenFaktura aus dem Programme-Ordner oder über Spotlight starten.
+
+Die ZIP-Dateien `OpenFaktura-x.y.z-arm64.zip` und `OpenFaktura-x.y.z-x64.zip` sowie `latest-mac.yml` braucht die App für Updates. Zum Installieren reicht die DMG.
+
+Solange die Mac-App nicht mit einem Apple-Developer-ID-Zertifikat signiert und notarisiert ist, blockiert macOS den ersten Start. Dann die App im Finder mit Rechtsklick → **Öffnen** starten und den Hinweis bestätigen. Alternativ nach dem ersten Startversuch **Systemeinstellungen → Datenschutz & Sicherheit** öffnen und bei OpenFaktura auf **Trotzdem öffnen** klicken.
+
+Die Fachdaten liegen unter `~/Library/Application Support/OpenFaktura/`: die Datenbank `openfaktura.db` und der Ordner `receipts` für Ausgabenbelege.
+
+### Updates in der App
+
+Nur die Erstinstallation läuft über Setup-Datei bzw. DMG. Spätere Updates kommen direkt in der App: OpenFaktura sucht beim Start im Hintergrund nach einer neueren Version und zeigt dann den Hinweis **„Version X.Y.Z verfügbar“**. Unter Windows wird das Update mit **„Jetzt aktualisieren“** geladen und mit **„Neu starten & installieren“** übernommen. Auf einem signierten Mac gilt derselbe Ablauf. Ist die Mac-App unsigniert, öffnet **„Download-Seite öffnen“** die Release-Seite, weil macOS automatische Updates nur bei signierten Apps zulässt. Unter **Einstellungen → Über / Updates** lässt sich die Prüfung auch manuell starten. Ohne Zustimmung wird nichts installiert.
 
 ## Voraussetzungen für die Entwicklung
 
-- Windows 10/11 (Entwicklung und Zielplattform)
+- Windows 10/11 oder macOS
 - Node.js 22 oder neuer
 - npm
 
@@ -36,6 +54,8 @@ npm install
 npm run dev
 ```
 
+Dieselben Befehle funktionieren unter macOS in der Terminal-App (`git clone`, `cd OpenFaktura`, `npm install`, `npm run dev`).
+
 Die App öffnet ein Desktop-Fenster. Die Datenbank liegt im Benutzerprofil unter dem Electron-Pfad `userData` als `openfaktura.db`. Belege zu Ausgaben liegen im Unterordner `receipts`.
 
 ## Nützliche Befehle
@@ -45,17 +65,20 @@ npm run typecheck
 npm test
 npm run build
 npm run dist:win
+npm run dist:mac
 ```
 
-`npm run dist:win` erzeugt einen NSIS-Installer im Ordner `release`.
+`npm run dist:win` erzeugt einen NSIS-Installer im Ordner `release`. `npm run dist:mac` erzeugt unter macOS die DMG- und ZIP-Dateien für Apple Silicon und Intel. Ohne die Signatur-Secrets baut `dist:mac` unsigniert.
 
 ## Release erzeugen
 
 1. Die Versionsnummer in `package.json` bei Bedarf anheben.
-2. Einen Tag `vX.Y.Z` setzen und pushen, zum Beispiel `v0.1.0`. Die CI übernimmt die Tag-Version in den Installer-Namen `OpenFaktura-Setup-X.Y.Z.exe`.
-3. Der Release-Workflow baut den Windows-Installer und lädt `OpenFaktura-Setup-X.Y.Z.exe`, die zugehörige `.blockmap` und `latest.yml` in das GitHub Release. Diese Dateien braucht die App für In-App-Updates.
+2. Einen Tag `vX.Y.Z` setzen und pushen, zum Beispiel `v0.1.0`. Die CI übernimmt die Tag-Version in die Dateinamen `OpenFaktura-Setup-X.Y.Z.exe` sowie `OpenFaktura-X.Y.Z-arm64.dmg` und `OpenFaktura-X.Y.Z-x64.dmg`.
+3. Der Release-Workflow baut Windows und macOS parallel. Ein gemeinsamer Publish-Schritt lädt danach alle Dateien in dasselbe GitHub Release: Windows-Installer, `.blockmap` und `latest.yml` sowie Mac-DMG, Mac-ZIP, deren Blockmaps und `latest-mac.yml`. Diese Dateien braucht die App für In-App-Updates.
 
-Ein manueller Lauf über **Actions → Release → Run workflow** ohne Tag legt den Installer nur als Workflow-Artefakt ab.
+Ein manueller Lauf über **Actions → Release → Run workflow** ohne Tag legt die Windows- und Mac-Dateien nur als Workflow-Artefakt ab. Pull Requests gegen `main` bauen dieselben Artefakte ebenfalls, ohne ein Release zu erzeugen.
+
+Für signierte und notarisierte Mac-Builds müssen im Repository diese Secrets hinterlegt sein: `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` und `APPLE_TEAM_ID`. Fehlt eines davon, baut der Workflow die Mac-App unsigniert weiter.
 
 ## Was in diesem Stand funktioniert
 
@@ -76,7 +99,7 @@ Ein manueller Lauf über **Actions → Release → Run workflow** ohne Tag legt 
 - Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module und Backup
 - Helle und dunkle Darstellung, Status-Badges, Toasts sowie optionale Effekte und Animationen
 - Einklappbare Adresse in den Belegeditoren, damit Leistungen, Stunden und Totale ohne Scrollen sichtbar bleiben
-- Windows-Installer über GitHub Releases und In-App-Updates nach der Erstinstallation
+- Windows-Installer und macOS-DMG über GitHub Releases sowie In-App-Updates nach der Erstinstallation
 
 ## Datenbankwahl
 
