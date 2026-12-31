@@ -76,7 +76,7 @@ npm run dist:mac
 2. Einen Tag `vX.Y.Z` setzen und pushen, zum Beispiel `v0.1.0`. Die CI übernimmt die Tag-Version in die Dateinamen `OpenFaktura-Setup-X.Y.Z.exe` sowie `OpenFaktura-X.Y.Z-arm64.dmg` und `OpenFaktura-X.Y.Z-x64.dmg`.
 3. Der Release-Workflow baut Windows und macOS parallel. Ein gemeinsamer Publish-Schritt lädt danach alle Dateien in dasselbe GitHub Release: Windows-Installer, `.blockmap` und `latest.yml` sowie Mac-DMG, Mac-ZIP, deren Blockmaps und `latest-mac.yml`. Diese Dateien braucht die App für In-App-Updates.
 
-Ein manueller Lauf über **Actions → Release → Run workflow** ohne Tag legt die Windows- und Mac-Dateien nur als Workflow-Artefakt ab.
+Ein manueller Lauf über **Actions → Release → Run workflow** ohne Tag legt die Windows- und Mac-Dateien nur als Workflow-Artefakt ab. Pull Requests gegen `main` bauen dieselben Artefakte ebenfalls, ohne ein Release zu erzeugen.
 
 Für signierte und notarisierte Mac-Builds müssen im Repository diese Secrets hinterlegt sein: `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` und `APPLE_TEAM_ID`. Fehlt eines davon, baut der Workflow die Mac-App unsigniert weiter.
 
