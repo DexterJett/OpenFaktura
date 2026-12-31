@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileDown } from 'lucide-react'
 import { formatMoney } from '@shared/domain/money'
 import {
-  REVENUE_PERIOD_LABELS,
   type AppSettings,
   type RevenueOverview,
   type RevenuePeriodPreset
@@ -11,8 +10,10 @@ import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Banner, Button, Card, Field, Input, PageHeader, Select } from '../components/ui'
 import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
 export function RevenuePage({ settings }: { settings: AppSettings }) {
+  const { t } = useI18n()
   const [preset, setPreset] = useState<RevenuePeriodPreset>('current_month')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -56,7 +57,7 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
         toDate
       })
       if (!result.canceled) {
-        toast.success('CSV wurde gespeichert.')
+        toast.success(t('common.csvSaved'))
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -68,19 +69,19 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
   return (
     <div>
       <PageHeader
-        title="Einnahmen-Übersicht"
-        subtitle="Bezahlte Einnahmen, offene Forderungen und Ausgaben für den gewählten Zeitraum."
+        title={t('revenue.title')}
+        subtitle={t('revenue.subtitle')}
         actions={
           <Button variant="secondary" onClick={() => void exportCsv()}>
             <FileDown className="h-4 w-4" strokeWidth={1.8} />
-            CSV exportieren
+            {t('common.exportCsv')}
           </Button>
         }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Card className="mb-4">
         <div className="grid gap-3 md:grid-cols-3">
-          <Field label="Zeitraum">
+          <Field label={t('revenue.period')}>
             <Select
               value={preset}
               onChange={(event) => {
@@ -89,14 +90,14 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
                 void load(value, fromDate, toDate).catch((err: unknown) => setError(errorMessage(err)))
               }}
             >
-              {(Object.keys(REVENUE_PERIOD_LABELS) as RevenuePeriodPreset[]).map((key) => (
+              {(['current_month', 'current_quarter', 'current_year', 'last_year', 'custom'] as RevenuePeriodPreset[]).map((key) => (
                 <option key={key} value={key}>
-                  {REVENUE_PERIOD_LABELS[key]}
+                  {t(`labels.revenuePeriod.${key}`)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Von">
+          <Field label={t('common.from')}>
             <Input
               type="date"
               value={fromDate}
@@ -110,7 +111,7 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
               }}
             />
           </Field>
-          <Field label="Bis">
+          <Field label={t('common.to')}>
             <Input
               type="date"
               value={toDate}
@@ -128,40 +129,40 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
       </Card>
       <div className="grid gap-4 md:grid-cols-3">
         <Card hover>
-          <p className="text-sm text-muted">Bezahlte Einnahmen</p>
+          <p className="text-sm text-muted">{t('revenue.paidRevenue')}</p>
           <p className="mt-2 text-2xl font-semibold">
             <AnimatedNumber value={overview?.paidRevenue ?? 0} format={(next) => formatMoney(next, currency)} />
           </p>
         </Card>
         <Card hover>
-          <p className="text-sm text-muted">Offene Forderungen</p>
+          <p className="text-sm text-muted">{t('revenue.openReceivables')}</p>
           <p className="mt-2 text-2xl font-semibold">
             <AnimatedNumber value={overview?.openReceivables ?? 0} format={(next) => formatMoney(next, currency)} />
           </p>
         </Card>
         <Card hover>
-          <p className="text-sm text-muted">Überfällige Forderungen</p>
+          <p className="text-sm text-muted">{t('revenue.overdueReceivables')}</p>
           <p className="mt-2 text-2xl font-semibold">
             <AnimatedNumber value={overview?.overdueReceivables ?? 0} format={(next) => formatMoney(next, currency)} />
           </p>
         </Card>
         {settings.features.expenses ? (
           <Card hover>
-            <p className="text-sm text-muted">Ausgaben</p>
+            <p className="text-sm text-muted">{t('revenue.expenses')}</p>
             <p className="mt-2 text-2xl font-semibold">
               <AnimatedNumber value={overview?.expenses ?? 0} format={(next) => formatMoney(next, currency)} />
             </p>
           </Card>
         ) : null}
         <Card hover>
-          <p className="text-sm text-muted">Netto-Überschuss / Saldo</p>
+          <p className="text-sm text-muted">{t('revenue.netBalance')}</p>
           <p className="mt-2 text-2xl font-semibold">
             <AnimatedNumber value={overview?.netBalance ?? 0} format={(next) => formatMoney(next, currency)} />
           </p>
         </Card>
       </div>
       <Card className="mt-4">
-        <h2 className="text-base font-semibold">Monatsübersicht</h2>
+        <h2 className="text-base font-semibold">{t('revenue.monthlyOverview')}</h2>
         <div className="mt-4 space-y-4">
           {(overview?.months ?? []).map((row) => (
             <div key={row.month}>
@@ -169,7 +170,7 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
                 <span>{row.label}</span>
                 <span className="text-muted">
                   {formatMoney(row.paidRevenue, currency)}
-                  {settings.features.expenses ? ` · Ausgaben ${formatMoney(row.expenses, currency)}` : ''}
+                  {settings.features.expenses ? ` · ${t('revenue.expensesInline', { amount: formatMoney(row.expenses, currency) })}` : ''}
                 </span>
               </div>
               <div className="h-3 overflow-hidden rounded-full bg-paper">
@@ -197,10 +198,10 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line text-muted">
-                <th className="py-2 font-medium">Monat</th>
-                <th className="py-2 font-medium">Einnahmen</th>
-                {settings.features.expenses ? <th className="py-2 font-medium">Ausgaben</th> : null}
-                <th className="py-2 font-medium">Saldo</th>
+                <th className="py-2 font-medium">{t('revenue.month')}</th>
+                <th className="py-2 font-medium">{t('revenue.income')}</th>
+                {settings.features.expenses ? <th className="py-2 font-medium">{t('revenue.expenses')}</th> : null}
+                <th className="py-2 font-medium">{t('revenue.balance')}</th>
               </tr>
             </thead>
             <tbody>
@@ -217,22 +218,22 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
         </div>
       </Card>
       <Card className="mt-4">
-        <h2 className="text-base font-semibold">MWST</h2>
+        <h2 className="text-base font-semibold">{t('revenue.vat')}</h2>
         {overview && !overview.vatLiable ? (
-          <p className="mt-3 text-sm text-muted">Nicht MWST-pflichtig</p>
+          <p className="mt-3 text-sm text-muted">{t('revenue.notVatLiable')}</p>
         ) : (
           <div className="mt-3 space-y-3">
             <div className="grid gap-4 md:grid-cols-3">
               <div>
-                <p className="text-sm text-muted">Eingenommene MWST</p>
+                <p className="text-sm text-muted">{t('revenue.collectedVat')}</p>
                 <p className="mt-1 text-xl font-semibold">{formatMoney(overview?.collectedVat ?? 0, currency)}</p>
               </div>
               <div>
-                <p className="text-sm text-muted">Vorsteuer aus Ausgaben</p>
+                <p className="text-sm text-muted">{t('revenue.inputVat')}</p>
                 <p className="mt-1 text-xl font-semibold">{formatMoney(overview?.inputVat ?? 0, currency)}</p>
               </div>
               <div>
-                <p className="text-sm text-muted">MWST-Saldo</p>
+                <p className="text-sm text-muted">{t('revenue.vatBalance')}</p>
                 <p className="mt-1 text-xl font-semibold">{formatMoney(overview?.vatPayable ?? 0, currency)}</p>
               </div>
             </div>
@@ -240,9 +241,9 @@ export function RevenuePage({ settings }: { settings: AppSettings }) {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-line text-muted">
-                    <th className="py-2 font-medium">Satz</th>
-                    <th className="py-2 font-medium">Eingenommen</th>
-                    <th className="py-2 font-medium">Vorsteuer</th>
+                    <th className="py-2 font-medium">{t('revenue.rate')}</th>
+                    <th className="py-2 font-medium">{t('revenue.collected')}</th>
+                    <th className="py-2 font-medium">{t('expenses.inputVat')}</th>
                   </tr>
                 </thead>
                 <tbody>

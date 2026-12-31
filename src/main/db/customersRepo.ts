@@ -1,4 +1,6 @@
 import { allocateNumber } from '../../shared/domain/numberRange'
+import { fail } from '../../shared/i18n/fail'
+import { parseCustomerDocumentLanguage } from '../../shared/i18n/locales'
 import type { Customer, CustomerInput } from '../../shared/types'
 import type { AppDatabase } from './database'
 import { mapCustomer } from './mappers'
@@ -11,7 +13,7 @@ function nowIso(): string {
 function normalizeInput(input: CustomerInput): CustomerInput {
   const companyName = input.companyName.trim()
   if (!companyName) {
-    throw new Error('Firma oder Name ist erforderlich.')
+    fail('errors.customerNameRequired')
   }
   return {
     ...input,
@@ -28,7 +30,8 @@ function normalizeInput(input: CustomerInput): CustomerInput {
     siteZip: input.siteZip.trim(),
     siteCity: input.siteCity.trim(),
     siteNotes: input.siteNotes.trim(),
-    notes: input.notes.trim()
+    notes: input.notes.trim(),
+    documentLanguage: parseCustomerDocumentLanguage(input.documentLanguage)
   }
 }
 
@@ -97,7 +100,7 @@ export function createCustomer(db: AppDatabase, input: CustomerInput): Customer 
   return db.transaction(() => {
     const customerNumber = data.customerNumber || allocateUnusedCustomerNumber(db)
     if (data.customerNumber && customerNumberExists(db, customerNumber)) {
-      throw new Error(`Die Kundennummer ${customerNumber} ist bereits vergeben.`)
+      fail('errors.customerNumberTaken', { number: customerNumber })
     }
 
     const timestamp = nowIso()
@@ -105,8 +108,8 @@ export function createCustomer(db: AppDatabase, input: CustomerInput): Customer 
       `INSERT INTO customers (
         customer_number, company_name, contact_person, email, phone,
         billing_street, billing_zip, billing_city, billing_country,
-        site_street, site_zip, site_city, site_notes, notes, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        site_street, site_zip, site_city, site_notes, notes, document_language, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         customerNumber,
         data.companyName,
@@ -122,6 +125,7 @@ export function createCustomer(db: AppDatabase, input: CustomerInput): Customer 
         data.siteCity,
         data.siteNotes,
         data.notes,
+        data.documentLanguage ?? '',
         timestamp,
         timestamp
       ]
@@ -132,7 +136,7 @@ export function createCustomer(db: AppDatabase, input: CustomerInput): Customer 
       [customerNumber]
     )
     if (!created) {
-      throw new Error('Kunde konnte nicht gespeichert werden.')
+      fail('errors.customerSaveFailed')
     }
     return mapCustomer(created)
   })
@@ -141,7 +145,7 @@ export function createCustomer(db: AppDatabase, input: CustomerInput): Customer 
 export function updateCustomer(db: AppDatabase, id: number, input: CustomerInput): Customer {
   const existing = getCustomer(db, id)
   if (!existing) {
-    throw new Error('Kunde wurde nicht gefunden.')
+    fail('errors.customerNotFound')
   }
   const data = normalizeInput({
     ...input,
@@ -152,7 +156,7 @@ export function updateCustomer(db: AppDatabase, id: number, input: CustomerInput
     `UPDATE customers SET
       customer_number = ?, company_name = ?, contact_person = ?, email = ?, phone = ?,
       billing_street = ?, billing_zip = ?, billing_city = ?, billing_country = ?,
-      site_street = ?, site_zip = ?, site_city = ?, site_notes = ?, notes = ?, updated_at = ?
+      site_street = ?, site_zip = ?, site_city = ?, site_notes = ?, notes = ?, document_language = ?, updated_at = ?
      WHERE id = ?`,
     [
       data.customerNumber,
@@ -169,6 +173,7 @@ export function updateCustomer(db: AppDatabase, id: number, input: CustomerInput
       data.siteCity,
       data.siteNotes,
       data.notes,
+      data.documentLanguage ?? '',
       nowIso(),
       id
     ]
@@ -176,7 +181,7 @@ export function updateCustomer(db: AppDatabase, id: number, input: CustomerInput
   db.persist()
   const updated = getCustomer(db, id)
   if (!updated) {
-    throw new Error('Kunde konnte nicht aktualisiert werden.')
+    fail('errors.customerUpdateFailed')
   }
   return updated
 }
@@ -184,7 +189,7 @@ export function updateCustomer(db: AppDatabase, id: number, input: CustomerInput
 export function deleteCustomer(db: AppDatabase, id: number): void {
   const existing = getCustomer(db, id)
   if (!existing) {
-    throw new Error('Kunde wurde nicht gefunden.')
+    fail('errors.customerNotFound')
   }
   const orders = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM orders WHERE customer_id = ?', [id])
   const invoices = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM invoices WHERE customer_id = ?', [id])
@@ -209,7 +214,7 @@ export function deleteCustomer(db: AppDatabase, id: number): void {
     Number(timeEntries?.count ?? 0) > 0 ||
     Number(workReports?.count ?? 0) > 0
   ) {
-    throw new Error('Kunde kann nicht gelöscht werden, weil Belege oder Vorlagen vorhanden sind.')
+    fail('errors.customerHasDocuments')
   }
   db.run('DELETE FROM customers WHERE id = ?', [id])
   db.persist()

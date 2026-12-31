@@ -20,6 +20,7 @@ import { EXPENSE_PAYMENT_METHODS } from '../../shared/types'
 import type { AppDatabase } from './database'
 import { mapExpense } from './mappers'
 import { getSettings } from './settingsRepo'
+import { fail } from '../../shared/i18n/fail'
 
 const CURRENCIES: CurrencyCode[] = ['CHF', 'EUR']
 const ALLOWED_RECEIPT_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg'])
@@ -34,20 +35,20 @@ function normalizeInput(db: AppDatabase, input: ExpenseInput): ExpenseInput & {
 } {
   const expenseDate = input.expenseDate.trim() || todayIsoDate()
   if (!isIsoDate(expenseDate)) {
-    throw new Error('Belegdatum ist ungültig.')
+    fail('errors.expenseDateInvalid')
   }
   const supplier = input.supplier.trim()
   if (!supplier) {
-    throw new Error('Lieferant ist erforderlich.')
+    fail('errors.supplierRequired')
   }
   if (!isExpenseCategory(input.category)) {
-    throw new Error('Ungültige Kategorie.')
+    fail('errors.categoryInvalid')
   }
   if (!CURRENCIES.includes(input.currency)) {
-    throw new Error('Ungültige Währung.')
+    fail('errors.invalidCurrency')
   }
   if (!EXPENSE_PAYMENT_METHODS.includes(input.paymentMethod as ExpensePaymentMethod)) {
-    throw new Error('Ungültige Zahlungsart.')
+    fail('errors.paymentMethodInvalid')
   }
   const settings = getSettings(db)
   const amounts = calculateExpenseAmounts(
@@ -56,7 +57,7 @@ function normalizeInput(db: AppDatabase, input: ExpenseInput): ExpenseInput & {
     settings.vat.vatMode === 'vat_liable'
   )
   if (amounts.netAmount < 0) {
-    throw new Error('Nettobetrag darf nicht negativ sein.')
+    fail('errors.netAmountNegative')
   }
   return {
     expenseDate,
@@ -138,7 +139,7 @@ export function createExpense(db: AppDatabase, input: ExpenseInput): Expense {
   const created = db.get<{ id: number }>('SELECT last_insert_rowid() AS id')
   const expense = created ? getExpense(db, created.id) : undefined
   if (!expense) {
-    throw new Error('Ausgabe konnte nicht gespeichert werden.')
+    fail('errors.expenseSaveFailed')
   }
   return expense
 }
@@ -146,7 +147,7 @@ export function createExpense(db: AppDatabase, input: ExpenseInput): Expense {
 export function updateExpense(db: AppDatabase, id: number, input: ExpenseInput): Expense {
   const existing = getExpense(db, id)
   if (!existing) {
-    throw new Error('Ausgabe wurde nicht gefunden.')
+    fail('errors.expenseNotFound')
   }
   const data = normalizeInput(db, input)
   db.run(
@@ -173,7 +174,7 @@ export function updateExpense(db: AppDatabase, id: number, input: ExpenseInput):
   db.persist()
   const updated = getExpense(db, id)
   if (!updated) {
-    throw new Error('Ausgabe konnte nicht aktualisiert werden.')
+    fail('errors.expenseUpdateFailed')
   }
   return updated
 }
@@ -191,16 +192,16 @@ export function attachExpenseReceipt(
 ): Expense {
   const existing = getExpense(db, id)
   if (!existing) {
-    throw new Error('Ausgabe wurde nicht gefunden.')
+    fail('errors.expenseNotFound')
   }
   const filename = safeReceiptName(input.filename)
   const extension = extname(filename).toLowerCase()
   if (!ALLOWED_RECEIPT_EXTENSIONS.has(extension)) {
-    throw new Error('Bitte einen Beleg als PDF, PNG oder JPG anhängen.')
+    fail('errors.receiptType')
   }
   const dataBase64 = input.dataBase64.trim()
   if (!dataBase64) {
-    throw new Error('Der Beleg ist leer.')
+    fail('errors.receiptEmpty')
   }
 
   let receiptPath = existing.receiptPath
@@ -218,7 +219,7 @@ export function attachExpenseReceipt(
   db.persist()
   const updated = getExpense(db, id)
   if (!updated) {
-    throw new Error('Beleg konnte nicht gespeichert werden.')
+    fail('errors.receiptSaveFailed')
   }
   return updated
 }
@@ -228,7 +229,7 @@ export function resolveExpenseReceiptPath(expense: Expense, receiptsDir?: string
     return expense.receiptPath
   }
   if (!expense.receiptDataBase64) {
-    throw new Error('Zu dieser Ausgabe ist kein Beleg hinterlegt.')
+    fail('errors.receiptMissing')
   }
   const targetDir = receiptsDir || join(process.cwd(), '.openfaktura-receipts')
   mkdirSync(targetDir, { recursive: true })
@@ -240,7 +241,7 @@ export function resolveExpenseReceiptPath(expense: Expense, receiptsDir?: string
 export function deleteExpense(db: AppDatabase, id: number): void {
   const existing = getExpense(db, id)
   if (!existing) {
-    throw new Error('Ausgabe wurde nicht gefunden.')
+    fail('errors.expenseNotFound')
   }
   if (existing.receiptPath && existsSync(existing.receiptPath)) {
     try {

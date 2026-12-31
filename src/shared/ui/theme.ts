@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 export const THEME_STORAGE_KEY = 'openfaktura.theme'
 
 export type ThemeMode = 'light' | 'dark'
@@ -18,5 +20,5 @@ export function nextThemeMode(current: ThemeMode): ThemeMode {
 }
 
 export function themeLabel(mode: ThemeMode): string {
-  return mode === 'dark' ? 'Dunkel' : 'Hell'
+  return mode === 'dark' ? t('theme.dark') : t('theme.light')
 }

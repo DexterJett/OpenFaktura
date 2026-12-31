@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 export const EMPTY_ADDRESS_HINT = 'Adresse noch leer – zum Ausfüllen klicken'
 
 export interface DocumentAddressFields {
@@ -83,14 +85,14 @@ export function buildAddressSummary(
   const empty = !isDocumentAddressPopulated(fields, options)
 
   if (empty) {
-    return { empty: true, billing: '', site: '', text: EMPTY_ADDRESS_HINT }
+    return { empty: true, billing: '', site: '', text: t('common.emptyAddressHint') }
   }
 
   if (!includeBilling) {
     return { empty: false, billing: '', site, text: site }
   }
 
-  const sitePart = site ? `Objekt: ${site}` : ''
+  const sitePart = site ? t('common.objectPrefix', { site }) : ''
   const text = [billing, sitePart].filter(Boolean).join(' · ')
   return { empty: false, billing, site, text }
 }

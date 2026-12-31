@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { AppSettings, Expense, ExpenseCategory, ExpenseInput, ExpenseListQuery, ExpenseTotals } from '../types'
 import { EXPENSE_CATEGORIES } from '../types'
 import { todayIsoDate } from './dates'
@@ -76,18 +77,18 @@ export function sumExpenseTotals(expenses: Expense[]): ExpenseTotals {
 export function expensesToCsv(expenses: Expense[]): string {
   return toCsv(
     [
-      'Datum',
-      'Lieferant',
-      'Kategorie',
-      'Beschreibung',
-      'Netto',
-      'MWST-Satz',
-      'MWST',
-      'Brutto',
-      'Währung',
-      'Zahlungsart',
-      'Beleg',
-      'Notizen'
+      t('csv.date'),
+      t('csv.supplier'),
+      t('csv.category'),
+      t('csv.description'),
+      t('csv.net'),
+      t('csv.vatRate'),
+      t('csv.vat'),
+      t('csv.gross'),
+      t('csv.currency'),
+      t('csv.paymentMethod'),
+      t('csv.receipt'),
+      t('csv.notes')
     ],
     expenses.map((expense) => [
       expense.expenseDate,

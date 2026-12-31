@@ -19,36 +19,39 @@ import {
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { AppSettings, FeatureToggles } from '@shared/types'
+import type { TranslationKey } from '@shared/i18n'
 import { themeLabel } from '@shared/ui/theme'
 import { UpdateBanner } from '../components/UpdateBanner'
+import { useI18n } from '../i18n/I18nProvider'
 import { useTheme } from '../theme/ThemeProvider'
 
 interface NavItem {
   to: string
-  label: string
+  labelKey: TranslationKey
   icon: LucideIcon
   feature?: keyof FeatureToggles
   always?: boolean
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Übersicht', icon: LayoutDashboard, always: true },
-  { to: '/kunden', label: 'Kunden', icon: Users, always: true },
-  { to: '/katalog', label: 'Katalog', icon: Package, always: true },
-  { to: '/angebote', label: 'Angebote', icon: FileText, feature: 'quotes' },
-  { to: '/auftraege', label: 'Aufträge', icon: Briefcase, always: true },
-  { to: '/rechnungen', label: 'Rechnungen', icon: Receipt, always: true },
-  { to: '/gutschriften', label: 'Gutschriften', icon: FileMinus2, feature: 'partial_and_credit_notes' },
-  { to: '/wiederkehrend', label: 'Wiederkehrend', icon: Repeat, feature: 'recurring_invoices' },
-  { to: '/mahnwesen', label: 'Mahnwesen', icon: TriangleAlert, feature: 'dunning' },
-  { to: '/zeiterfassung', label: 'Zeiterfassung', icon: Clock3, feature: 'time_tracking' },
-  { to: '/ausgaben', label: 'Ausgaben', icon: Wallet, feature: 'expenses' },
-  { to: '/rapporte', label: 'Arbeitsrapporte', icon: ClipboardList, feature: 'work_reports' },
-  { to: '/einnahmen', label: 'Einnahmen', icon: Banknote, feature: 'revenue_overview' },
-  { to: '/einstellungen', label: 'Einstellungen', icon: Settings, always: true }
+  { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard, always: true },
+  { to: '/kunden', labelKey: 'nav.customers', icon: Users, always: true },
+  { to: '/katalog', labelKey: 'nav.catalog', icon: Package, always: true },
+  { to: '/angebote', labelKey: 'nav.quotes', icon: FileText, feature: 'quotes' },
+  { to: '/auftraege', labelKey: 'nav.orders', icon: Briefcase, always: true },
+  { to: '/rechnungen', labelKey: 'nav.invoices', icon: Receipt, always: true },
+  { to: '/gutschriften', labelKey: 'nav.creditNotes', icon: FileMinus2, feature: 'partial_and_credit_notes' },
+  { to: '/wiederkehrend', labelKey: 'nav.recurring', icon: Repeat, feature: 'recurring_invoices' },
+  { to: '/mahnwesen', labelKey: 'nav.dunning', icon: TriangleAlert, feature: 'dunning' },
+  { to: '/zeiterfassung', labelKey: 'nav.timeTracking', icon: Clock3, feature: 'time_tracking' },
+  { to: '/ausgaben', labelKey: 'nav.expenses', icon: Wallet, feature: 'expenses' },
+  { to: '/rapporte', labelKey: 'nav.workReports', icon: ClipboardList, feature: 'work_reports' },
+  { to: '/einnahmen', labelKey: 'nav.revenue', icon: Banknote, feature: 'revenue_overview' },
+  { to: '/einstellungen', labelKey: 'nav.settings', icon: Settings, always: true }
 ]
 
 export function AppShell({ settings }: { settings: AppSettings }) {
+  const { t } = useI18n()
   const items = NAV_ITEMS.filter((item) => item.always || (item.feature && settings.features[item.feature]))
   const company = settings.company.companyName || 'OpenFaktura'
   const location = useLocation()
@@ -62,7 +65,7 @@ export function AppShell({ settings }: { settings: AppSettings }) {
           {settings.company.logoDataUrl ? (
             <img
               src={settings.company.logoDataUrl}
-              alt="Firmenlogo"
+              alt={t('app.companyLogo')}
               className="h-10 w-10 rounded-xl bg-control object-contain"
             />
           ) : (
@@ -72,7 +75,7 @@ export function AppShell({ settings }: { settings: AppSettings }) {
           )}
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{company}</p>
-            <p className="text-xs text-muted">Lokale Fakturierung</p>
+            <p className="text-xs text-muted">{t('app.localBilling')}</p>
           </div>
         </div>
         <nav className="flex flex-1 flex-col gap-1">
@@ -90,7 +93,7 @@ export function AppShell({ settings }: { settings: AppSettings }) {
                 }
               >
                 <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} />
-                {item.label}
+                {t(item.labelKey)}
               </NavLink>
             )
           })}
@@ -105,9 +108,9 @@ export function AppShell({ settings }: { settings: AppSettings }) {
               <ThemeIcon className="h-4 w-4" strokeWidth={1.8} />
               {themeLabel(theme)}
             </span>
-            <span className="text-xs text-muted">{theme === 'dark' ? 'Hell' : 'Dunkel'}</span>
+            <span className="text-xs text-muted">{theme === 'dark' ? t('theme.light') : t('theme.dark')}</span>
           </button>
-          <p className="px-2 text-xs text-muted">Daten bleiben auf diesem Rechner.</p>
+          <p className="px-2 text-xs text-muted">{t('app.dataStaysLocal')}</p>
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto px-8 py-7">

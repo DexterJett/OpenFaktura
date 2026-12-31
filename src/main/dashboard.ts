@@ -1,4 +1,5 @@
-import { FEATURE_LABELS, type DashboardStats } from '../shared/types'
+import { t, type TranslationKey } from '../shared/i18n'
+import { type DashboardStats, type FeatureToggles } from '../shared/types'
 import type { AppDatabase } from './db/database'
 import { countCatalogItems } from './db/catalogRepo'
 import { countCustomers } from './db/customersRepo'
@@ -24,7 +25,9 @@ export function getDashboardStats(db: AppDatabase): DashboardStats {
     paidRevenue: sumPaidRevenue(db),
     paidRevenueCurrency: settings.bank.defaultCurrency,
     enabledModuleCount: enabled.count,
-    enabledModules: enabled.labels.map((key) => FEATURE_LABELS[key as keyof typeof FEATURE_LABELS] ?? key),
+    enabledModules: enabled.labels.map((key) =>
+      t(`labels.features.${key as keyof FeatureToggles}` as TranslationKey)
+    ),
     quoteCount: settings.features.quotes ? countQuotes(db) : 0,
     dueRecurringCount: settings.features.recurring_invoices ? countDueRecurringTemplates(db) : 0,
     dunningNeededCount: settings.features.dunning ? countDunningNeeded(db) : 0,

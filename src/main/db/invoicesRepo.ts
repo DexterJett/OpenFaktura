@@ -1,6 +1,7 @@
 import { addDaysIso, isIsoDate, todayIsoDate } from '../../shared/domain/dates'
 import { calculateDocumentTotals } from '../../shared/domain/documents'
 import { effectiveInvoiceStatus } from '../../shared/domain/overdue'
+import { resolveDocumentLanguage } from '../../shared/i18n/locales'
 import type {
   CurrencyCode,
   DocumentLineItemInput,
@@ -18,6 +19,7 @@ import { mapDocumentLineItem, mapInvoice } from './mappers'
 import { allocateUniqueNumber } from './numbering'
 import { getOrder } from './ordersRepo'
 import { getSettings } from './settingsRepo'
+import { fail } from '../../shared/i18n/fail'
 
 const DOCUMENT_TYPES: InvoiceDocumentType[] = ['invoice', 'partial_invoice', 'credit_note']
 const INVOICE_STATUSES: InvoiceStatus[] = ['draft', 'open', 'paid', 'overdue', 'canceled']
@@ -76,40 +78,40 @@ export function refreshOverdueInvoices(db: AppDatabase, today: string = todayIso
 function normalizeInput(db: AppDatabase, input: InvoiceInput, existing?: Invoice): InvoiceInput {
   const customer = getCustomer(db, input.customerId)
   if (!customer) {
-    throw new Error('Bitte wählen Sie einen Kunden.')
+    fail('errors.chooseCustomer')
   }
   if (!DOCUMENT_TYPES.includes(input.documentType)) {
-    throw new Error('Ungültiger Belegtyp.')
+    fail('errors.invalidDocumentType')
   }
   if (!INVOICE_STATUSES.includes(input.status)) {
-    throw new Error('Ungültiger Rechnungsstatus.')
+    fail('errors.invalidInvoiceStatus')
   }
   if (!CURRENCIES.includes(input.currency)) {
-    throw new Error('Ungültige Währung.')
+    fail('errors.invalidCurrency')
   }
   if (input.orderId && !getOrder(db, input.orderId)) {
-    throw new Error('Der verknüpfte Auftrag wurde nicht gefunden.')
+    fail('errors.linkedOrderNotFound')
   }
   if (input.relatedInvoiceId) {
     const related = getInvoice(db, input.relatedInvoiceId)
     if (!related) {
-      throw new Error('Die verknüpfte Rechnung wurde nicht gefunden.')
+      fail('errors.linkedInvoiceNotFound')
     }
   }
 
   const settings = getSettings(db)
   const issueDate = input.issueDate.trim() || todayIsoDate()
   if (!isIsoDate(issueDate)) {
-    throw new Error('Rechnungsdatum ist ungültig.')
+    fail('errors.invoiceDateInvalid')
   }
   const dueDate =
     input.dueDate.trim() || addDaysIso(issueDate, settings.bank.defaultPaymentTermsDays || 30)
   if (!isIsoDate(dueDate)) {
-    throw new Error('Fälligkeitsdatum ist ungültig.')
+    fail('errors.dueDateInvalid')
   }
   const paidDate = input.paidDate.trim()
   if (paidDate && !isIsoDate(paidDate)) {
-    throw new Error('Zahlungsdatum ist ungültig.')
+    fail('errors.paidDateInvalid')
   }
 
   return {
@@ -132,6 +134,11 @@ function normalizeInput(db: AppDatabase, input: InvoiceInput, existing?: Invoice
     status: input.status,
     currency: input.currency,
     notes: input.notes.trim(),
+    documentLanguage: resolveDocumentLanguage({
+      explicit: input.documentLanguage,
+      customerLanguage: customer.documentLanguage,
+      defaultLanguage: settings.documentLanguage
+    }),
     items: normalizeLineItems(input.items)
   }
 }
@@ -206,8 +213,8 @@ export function createInvoice(
         billing_name, billing_street, billing_zip, billing_city, billing_country,
         site_street, site_zip, site_city, site_notes,
         issue_date, due_date, paid_date, status, currency, vat_mode,
-        subtotal, vat_total, grand_total, qr_reference, notes, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        subtotal, vat_total, grand_total, qr_reference, notes, document_language, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         invoiceNumber,
         data.documentType,
@@ -234,6 +241,7 @@ export function createInvoice(
         totals.payable,
         '',
         data.notes,
+        data.documentLanguage ?? 'de',
         timestamp,
         timestamp
       ]
@@ -242,14 +250,14 @@ export function createInvoice(
       invoiceNumber
     ])
     if (!created) {
-      throw new Error('Rechnung konnte nicht gespeichert werden.')
+      fail('errors.invoiceSaveFailed')
     }
     replaceLineItems(db, 'invoice_items', 'invoice_id', created.id, data.items)
     const qrReference = buildPaymentReference(settings, invoiceNumber, created.id)
     db.run('UPDATE invoices SET qr_reference = ? WHERE id = ?', [qrReference, created.id])
     const invoice = getInvoiceWithoutRefresh(db, created.id)
     if (!invoice) {
-      throw new Error('Rechnung konnte nicht gespeichert werden.')
+      fail('errors.invoiceSaveFailed')
     }
     return invoice
   })
@@ -258,10 +266,10 @@ export function createInvoice(
 export function updateInvoice(db: AppDatabase, id: number, input: InvoiceInput): Invoice {
   const existing = getInvoice(db, id)
   if (!existing) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   if (existing.status === 'paid' || existing.status === 'canceled') {
-    throw new Error('Bezahlte oder stornierte Rechnungen können nicht mehr bearbeitet werden.')
+    fail('errors.invoiceLocked')
   }
   const data = normalizeInput(db, input, existing)
   const totals = totalsFor(db, data.items, data.currency, existing.vatMode)
@@ -272,7 +280,7 @@ export function updateInvoice(db: AppDatabase, id: number, input: InvoiceInput):
         billing_name = ?, billing_street = ?, billing_zip = ?, billing_city = ?, billing_country = ?,
         site_street = ?, site_zip = ?, site_city = ?, site_notes = ?,
         issue_date = ?, due_date = ?, paid_date = ?, status = ?, currency = ?,
-        subtotal = ?, vat_total = ?, grand_total = ?, notes = ?, updated_at = ?
+        subtotal = ?, vat_total = ?, grand_total = ?, notes = ?, document_language = ?, updated_at = ?
        WHERE id = ?`,
       [
         data.orderId,
@@ -296,6 +304,7 @@ export function updateInvoice(db: AppDatabase, id: number, input: InvoiceInput):
         totals.vatTotal,
         totals.payable,
         data.notes,
+        data.documentLanguage ?? existing.documentLanguage,
         nowIso(),
         id
       ]
@@ -303,7 +312,7 @@ export function updateInvoice(db: AppDatabase, id: number, input: InvoiceInput):
     replaceLineItems(db, 'invoice_items', 'invoice_id', id, data.items)
     const updated = getInvoiceWithoutRefresh(db, id)
     if (!updated) {
-      throw new Error('Rechnung konnte nicht aktualisiert werden.')
+      fail('errors.invoiceUpdateFailed')
     }
     return updated
   })
@@ -312,16 +321,16 @@ export function updateInvoice(db: AppDatabase, id: number, input: InvoiceInput):
 export function markInvoiceOpen(db: AppDatabase, id: number): Invoice {
   const existing = getInvoice(db, id)
   if (!existing) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   if (existing.status !== 'draft') {
-    throw new Error('Nur Entwürfe können als offen markiert werden.')
+    fail('errors.invoiceOnlyDraftOpen')
   }
   db.run(`UPDATE invoices SET status = 'open', updated_at = ? WHERE id = ?`, [nowIso(), id])
   db.persist()
   const updated = getInvoice(db, id)
   if (!updated) {
-    throw new Error('Rechnung konnte nicht aktualisiert werden.')
+    fail('errors.invoiceUpdateFailed')
   }
   return updated
 }
@@ -329,14 +338,14 @@ export function markInvoiceOpen(db: AppDatabase, id: number): Invoice {
 export function markInvoicePaid(db: AppDatabase, id: number, paidDate?: string): Invoice {
   const existing = getInvoice(db, id)
   if (!existing) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   if (existing.status === 'canceled') {
-    throw new Error('Stornierte Rechnungen können nicht als bezahlt markiert werden.')
+    fail('errors.invoiceCanceledNotPaid')
   }
   const date = (paidDate ?? '').trim() || todayIsoDate()
   if (!isIsoDate(date)) {
-    throw new Error('Zahlungsdatum ist ungültig.')
+    fail('errors.paidDateInvalid')
   }
   db.run(`UPDATE invoices SET status = 'paid', paid_date = ?, updated_at = ? WHERE id = ?`, [
     date,
@@ -346,7 +355,7 @@ export function markInvoicePaid(db: AppDatabase, id: number, paidDate?: string):
   db.persist()
   const updated = getInvoice(db, id)
   if (!updated) {
-    throw new Error('Rechnung konnte nicht aktualisiert werden.')
+    fail('errors.invoiceUpdateFailed')
   }
   return updated
 }
@@ -354,10 +363,10 @@ export function markInvoicePaid(db: AppDatabase, id: number, paidDate?: string):
 export function cancelInvoice(db: AppDatabase, id: number): Invoice {
   const existing = getInvoice(db, id)
   if (!existing) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   if (existing.status === 'paid') {
-    throw new Error('Bezahlte Rechnungen bitte über eine Gutschrift korrigieren.')
+    fail('errors.invoicePaidUseCredit')
   }
   db.run(`UPDATE invoices SET status = 'canceled', updated_at = ? WHERE id = ?`, [nowIso(), id])
   db.run('UPDATE time_entries SET billed_invoice_id = NULL, updated_at = ? WHERE billed_invoice_id = ?', [
@@ -367,7 +376,7 @@ export function cancelInvoice(db: AppDatabase, id: number): Invoice {
   db.persist()
   const updated = getInvoice(db, id)
   if (!updated) {
-    throw new Error('Rechnung konnte nicht storniert werden.')
+    fail('errors.invoiceCancelFailed')
   }
   return updated
 }
@@ -375,17 +384,17 @@ export function cancelInvoice(db: AppDatabase, id: number): Invoice {
 export function deleteInvoice(db: AppDatabase, id: number): void {
   const existing = getInvoice(db, id)
   if (!existing) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   if (existing.status !== 'draft') {
-    throw new Error('Nur Entwürfe können gelöscht werden.')
+    fail('errors.invoiceOnlyDraftDelete')
   }
   const related = db.get<{ count: number }>(
     'SELECT COUNT(*) AS count FROM invoices WHERE related_invoice_id = ?',
     [id]
   )
   if (Number(related?.count ?? 0) > 0) {
-    throw new Error('Rechnung kann nicht gelöscht werden, weil Folgebelege existieren.')
+    fail('errors.invoiceHasFollowups')
   }
   db.transaction(() => {
     db.run('UPDATE time_entries SET billed_invoice_id = NULL, updated_at = ? WHERE billed_invoice_id = ?', [

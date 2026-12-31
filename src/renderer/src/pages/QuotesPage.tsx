@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FileDown, FileOutput, FileText, Plus, Save } from 'lucide-react'
 import { applyCustomerToQuote, emptyQuote } from '@shared/domain/documents'
-import { formatDateDe } from '@shared/domain/dates'
+import { formatDate } from '@shared/domain/dates'
 import { formatMoney } from '@shared/domain/money'
 import {
-  QUOTE_STATUS_LABELS,
   type AppSettings,
   type CatalogItem,
   type CurrencyCode,
@@ -19,19 +18,22 @@ import { LineItemsEditor } from '../components/LineItemsEditor'
 import { triggerCelebration } from '../components/CelebrationEffect'
 import { StatusBadge } from '../components/StatusBadge'
 import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { DocumentLanguageSelect } from '../components/DocumentLanguageSelect'
 import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
-const STATUS_FILTERS: Array<{ id: QuoteStatus | ''; label: string }> = [
-  { id: '', label: 'Alle' },
-  { id: 'draft', label: 'Entwurf' },
-  { id: 'sent', label: 'Versendet' },
-  { id: 'accepted', label: 'Angenommen' },
-  { id: 'rejected', label: 'Abgelehnt' },
-  { id: 'expired', label: 'Abgelaufen' }
+const STATUS_FILTERS: Array<{ id: QuoteStatus | ''; labelKey: 'common.all' | 'labels.quoteStatus.draft' | 'labels.quoteStatus.sent' | 'labels.quoteStatus.accepted' | 'labels.quoteStatus.rejected' | 'labels.quoteStatus.expired' }> = [
+  { id: '', labelKey: 'common.all' },
+  { id: 'draft', labelKey: 'labels.quoteStatus.draft' },
+  { id: 'sent', labelKey: 'labels.quoteStatus.sent' },
+  { id: 'accepted', labelKey: 'labels.quoteStatus.accepted' },
+  { id: 'rejected', labelKey: 'labels.quoteStatus.rejected' },
+  { id: 'expired', labelKey: 'labels.quoteStatus.expired' }
 ]
 
 export function QuotesPage({ settings }: { settings: AppSettings }) {
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const [quotes, setQuotes] = useState<Quote[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
@@ -86,6 +88,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
       status: quote.status,
       currency: quote.currency,
       notes: quote.notes,
+      documentLanguage: quote.documentLanguage,
       items: quote.items.map((item) => ({
         itemType: item.itemType,
         catalogItemId: item.catalogItemId,
@@ -115,11 +118,11 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.quotes.create(form)
         startEdit(created)
-        toast.success(`Angebot ${created.quoteNumber} wurde angelegt.`)
+        toast.success(t('quotes.created', { number: created.quoteNumber }))
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.quotes.update(selectedId, form)
         startEdit(updated)
-        toast.success('Angebot wurde gespeichert.')
+        toast.success(t('quotes.saved'))
       }
       await load()
     } catch (err) {
@@ -136,7 +139,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
     try {
       const order = await window.openfaktura.quotes.convertToOrder(selectedId)
       navigate('/auftraege', {
-        state: { notice: `Auftrag ${order.orderNumber} wurde aus dem Angebot erstellt.` }
+        state: { notice: t('quotes.orderCreated', { number: order.orderNumber }) }
       })
     } catch (err) {
       setError(errorMessage(err))
@@ -153,7 +156,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
       navigate('/rechnungen', {
         state: {
           invoiceId: invoice.id,
-          notice: `Rechnung ${invoice.invoiceNumber} wurde aus dem Angebot erstellt.`
+          notice: t('quotes.invoiceCreated', { number: invoice.invoiceNumber })
         }
       })
     } catch (err) {
@@ -168,7 +171,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
     try {
       const result = await window.openfaktura.quotes.exportPdf(selectedId)
       if (!result.canceled) {
-        toast.success(`PDF gespeichert: ${result.filePath}`)
+        toast.success(t('common.pdfSaved', { path: result.filePath ?? '' }))
         triggerCelebration('burst')
       }
     } catch (err) {
@@ -177,14 +180,14 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
   }
 
   async function remove(): Promise<void> {
-    if (typeof selectedId !== 'number' || !window.confirm('Dieses Angebot wirklich löschen?')) {
+    if (typeof selectedId !== 'number' || !window.confirm(t('quotes.confirmDelete'))) {
       return
     }
     try {
       await window.openfaktura.quotes.delete(selectedId)
       setSelectedId(null)
       setForm(emptyQuote(settings))
-      toast.success('Angebot wurde gelöscht.')
+      toast.success(t('quotes.deleted'))
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -194,12 +197,12 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
   return (
     <div>
       <PageHeader
-        title="Angebote / Offerten"
-        subtitle="Offerten erstellen, Gültigkeit überwachen und mit einem Klick in Auftrag oder Rechnung umwandeln."
+        title={t('quotes.title')}
+        subtitle={t('quotes.subtitle')}
         actions={
           <Button onClick={startCreate}>
             <Plus className="h-4 w-4" strokeWidth={1.8} />
-            Neues Angebot
+            {t('quotes.newQuote')}
           </Button>
         }
       />
@@ -207,10 +210,10 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Suche">
+            <Field label={t('common.search')}>
               <Input
                 value={query}
-                placeholder="Nummer, Kunde oder Objekt"
+                placeholder={t('quotes.searchPlaceholder')}
                 onChange={(event) => {
                   const value = event.target.value
                   setQuery(value)
@@ -218,7 +221,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                 }}
               />
             </Field>
-            <Field label="Status">
+            <Field label={t('common.status')}>
               <Select
                 value={status}
                 onChange={(event) => {
@@ -228,8 +231,8 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                 }}
               >
                 {STATUS_FILTERS.map((filter) => (
-                  <option key={filter.label} value={filter.id}>
-                    {filter.label}
+                  <option key={filter.labelKey} value={filter.id}>
+                    {t(filter.labelKey)}
                   </option>
                 ))}
               </Select>
@@ -239,12 +242,12 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
             {quotes.length === 0 ? (
               <EmptyState
                 icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
-                title="Keine Angebote"
-                text="Legen Sie die erste Offerte an oder passen Sie Suche und Filter an."
+                title={t('quotes.emptyTitle')}
+                text={t('quotes.emptyText')}
                 action={
                   <Button onClick={startCreate}>
                     <Plus className="h-4 w-4" strokeWidth={1.8} />
-                    Neues Angebot
+                    {t('quotes.newQuote')}
                   </Button>
                 }
               />
@@ -256,9 +259,9 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                     <span className="text-xs text-muted">{quote.quoteNumber}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <StatusBadge status={quote.status} label={QUOTE_STATUS_LABELS[quote.status]} />
+                    <StatusBadge status={quote.status} label={t(`labels.quoteStatus.${quote.status}`)} />
                     <p className="text-sm text-muted">
-                      {formatMoney(quote.grandTotal, quote.currency)} · gültig bis {formatDateDe(quote.validUntil)}
+                      {formatMoney(quote.grandTotal, quote.currency)} · {t('quotes.validUntil', { date: formatDate(quote.validUntil, locale) })}
                     </p>
                   </div>
                 </ListRow>
@@ -270,8 +273,8 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
           {selectedId === null ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
-              title="Kein Angebot ausgewählt"
-              text="Wählen Sie links ein Angebot oder legen Sie ein neues an."
+              title={t('quotes.noneSelectedTitle')}
+              text={t('quotes.noneSelectedText')}
             />
           ) : (
             <form
@@ -284,18 +287,18 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
               {selected ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>{selected.quoteNumber}</span>
-                  <StatusBadge status={selected.status} label={QUOTE_STATUS_LABELS[selected.status]} />
+                  <StatusBadge status={selected.status} label={t(`labels.quoteStatus.${selected.status}`)} />
                 </div>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Kunde">
+                <Field label={t('common.customer')}>
                   <Select
                     required
                     disabled={locked}
                     value={form.customerId || ''}
                     onChange={(event) => onCustomerChange(Number(event.target.value))}
                   >
-                    <option value="">Kunde wählen</option>
+                    <option value="">{t('common.chooseCustomer')}</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.companyName}
@@ -303,22 +306,22 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                     ))}
                   </Select>
                 </Field>
-                <Field label="Status">
+                <Field label={t('common.status')}>
                   <Select
                     disabled={locked}
                     value={form.status}
                     onChange={(event) => updateField('status', event.target.value as QuoteStatus)}
                   >
-                    {Object.entries(QUOTE_STATUS_LABELS)
-                      .filter(([value]) => value !== 'expired' || form.status === 'expired')
-                      .map(([value, label]) => (
+                    {(['draft','sent','accepted','rejected','expired'] as QuoteStatus[])
+                      .filter((value) => value !== 'expired' || form.status === 'expired')
+                      .map((value) => (
                         <option key={value} value={value}>
-                          {label}
+                          {t(`labels.quoteStatus.${value}`)}
                         </option>
                       ))}
                   </Select>
                 </Field>
-                <Field label="Angebotsdatum">
+                <Field label={t('quotes.issueDate')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -326,7 +329,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('issueDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Gültig bis">
+                <Field label={t('quotes.validUntilField')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -334,7 +337,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('validUntil', event.target.value)}
                   />
                 </Field>
-                <Field label="Währung">
+                <Field label={t('common.currency')}>
                   <Select
                     disabled={locked}
                     value={form.currency}
@@ -351,37 +354,37 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                 address={form}
               >
                 <div>
-                  <h2 className="mb-3 text-sm font-semibold">Angebotsadresse</h2>
+                  <h2 className="mb-3 text-sm font-semibold">{t('quotes.billingAddress')}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Name">
+                    <Field label={t('common.name')}>
                       <Input
                         disabled={locked}
                         value={form.billingName}
                         onChange={(event) => updateField('billingName', event.target.value)}
                       />
                     </Field>
-                    <Field label="Strasse">
+                    <Field label={t('common.street')}>
                       <Input
                         disabled={locked}
                         value={form.billingStreet}
                         onChange={(event) => updateField('billingStreet', event.target.value)}
                       />
                     </Field>
-                    <Field label="PLZ">
+                    <Field label={t('common.zip')}>
                       <Input
                         disabled={locked}
                         value={form.billingZip}
                         onChange={(event) => updateField('billingZip', event.target.value)}
                       />
                     </Field>
-                    <Field label="Ort">
+                    <Field label={t('common.city')}>
                       <Input
                         disabled={locked}
                         value={form.billingCity}
                         onChange={(event) => updateField('billingCity', event.target.value)}
                       />
                     </Field>
-                    <Field label="Land">
+                    <Field label={t('common.country')}>
                       <Input
                         disabled={locked}
                         value={form.billingCountry}
@@ -391,23 +394,23 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                   </div>
                 </div>
                 <div>
-                  <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
+                  <h2 className="mb-3 text-sm font-semibold">{t('common.siteAddress')}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Strasse">
+                    <Field label={t('common.street')}>
                       <Input
                         disabled={locked}
                         value={form.siteStreet}
                         onChange={(event) => updateField('siteStreet', event.target.value)}
                       />
                     </Field>
-                    <Field label="PLZ">
+                    <Field label={t('common.zip')}>
                       <Input
                         disabled={locked}
                         value={form.siteZip}
                         onChange={(event) => updateField('siteZip', event.target.value)}
                       />
                     </Field>
-                    <Field label="Ort">
+                    <Field label={t('common.city')}>
                       <Input
                         disabled={locked}
                         value={form.siteCity}
@@ -415,7 +418,7 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                       />
                     </Field>
                     <div className="md:col-span-2">
-                      <Field label="Objekt-Hinweise">
+                      <Field label={t('common.siteNotes')}>
                         <Textarea
                           disabled={locked}
                           value={form.siteNotes}
@@ -435,7 +438,12 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                 disabled={locked}
                 onChange={(items) => updateField('items', items)}
               />
-              <Field label="Notizen">
+              <DocumentLanguageSelect
+                disabled={locked}
+                value={form.documentLanguage ?? settings.documentLanguage}
+                onChange={(value) => updateField('documentLanguage', value || settings.documentLanguage)}
+              />
+              <Field label={t('common.notes')}>
                 <Textarea
                   disabled={locked}
                   value={form.notes}
@@ -446,29 +454,29 @@ export function QuotesPage({ settings }: { settings: AppSettings }) {
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
                     <Save className="h-4 w-4" strokeWidth={1.8} />
-                    Speichern
+                    {t('common.save')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && !locked && selected?.status !== 'rejected' ? (
                   <>
                     <Button type="button" variant="secondary" onClick={() => void convertToOrder()}>
-                      In Auftrag umwandeln
+                      {t('quotes.convertToOrder')}
                     </Button>
                     <Button type="button" variant="secondary" onClick={() => void convertToInvoice()}>
                       <FileOutput className="h-4 w-4" strokeWidth={1.8} />
-                      In Rechnung umwandeln
+                      {t('quotes.convertToInvoice')}
                     </Button>
                   </>
                 ) : null}
                 {typeof selectedId === 'number' ? (
                   <Button type="button" variant="secondary" onClick={() => void exportPdf()}>
                     <FileDown className="h-4 w-4" strokeWidth={1.8} />
-                    PDF exportieren
+                    {t('common.exportPdf')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && !locked ? (
                   <Button type="button" variant="danger" onClick={() => void remove()}>
-                    Löschen
+                    {t('common.delete')}
                   </Button>
                 ) : null}
               </div>

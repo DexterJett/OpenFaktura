@@ -14,7 +14,8 @@ export const emptyCustomer = (): CustomerInput => ({
   siteZip: '',
   siteCity: '',
   siteNotes: '',
-  notes: ''
+  notes: '',
+  documentLanguage: ''
 })
 
 export const emptyCatalogItem = (vatRate = 8.1): CatalogItemInput => ({

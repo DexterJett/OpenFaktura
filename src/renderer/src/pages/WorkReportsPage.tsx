@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ClipboardList, FileDown, Plus, Save } from 'lucide-react'
-import { formatDateDe } from '@shared/domain/dates'
+import { formatDate } from '@shared/domain/dates'
 import { applyCustomerToWorkReport, emptyWorkReport, emptyWorkReportItem } from '@shared/domain/workReports'
 import {
-  WORK_REPORT_KIND_LABELS,
-  WORK_REPORT_STATUS_LABELS,
   type AppSettings,
   type Customer,
   type Order,
@@ -17,10 +15,13 @@ import { CollapsibleAddressSection } from '../components/CollapsibleAddressSecti
 import { QuantityInput } from '../components/QuantityInput'
 import { StatusBadge } from '../components/StatusBadge'
 import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { DocumentLanguageSelect } from '../components/DocumentLanguageSelect'
 import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
 export function WorkReportsPage({ settings }: { settings: AppSettings }) {
+  const { t, locale } = useI18n()
   const [reports, setReports] = useState<WorkReport[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [orders, setOrders] = useState<Order[]>([])
@@ -28,7 +29,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
   const [status, setStatus] = useState<WorkReportStatus | ''>('')
   const [documentKind, setDocumentKind] = useState<WorkReportKind | ''>('')
   const [selectedId, setSelectedId] = useState<number | 'new' | null>(null)
-  const [form, setForm] = useState<WorkReportInput>(emptyWorkReport())
+  const [form, setForm] = useState<WorkReportInput>(emptyWorkReport(null, settings))
   const [error, setError] = useState('')
   const toast = useToast()
   const [saving, setSaving] = useState(false)
@@ -58,7 +59,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
 
   function startCreate(): void {
     setSelectedId('new')
-    setForm(emptyWorkReport(customers[0] ?? null))
+    setForm(emptyWorkReport(customers[0] ?? null, settings))
     setError('')
   }
 
@@ -84,6 +85,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
       signedByCustomer: report.signedByCustomer,
       signedByStaff: report.signedByStaff,
       status: report.status,
+      documentLanguage: report.documentLanguage,
       items: report.items.map((item) => ({
         description: item.description,
         quantity: item.quantity,
@@ -124,11 +126,11 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.workReports.create(form)
         startEdit(created)
-        toast.success(`${WORK_REPORT_KIND_LABELS[created.documentKind]} ${created.reportNumber} wurde angelegt.`)
+        toast.success(t('workReports.created', { kind: t(`labels.workReportKind.${created.documentKind}`), number: created.reportNumber }))
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.workReports.update(selectedId, form)
         startEdit(updated)
-        toast.success('Rapport wurde gespeichert.')
+        toast.success(t('workReports.saved'))
       }
       await load()
     } catch (err) {
@@ -139,14 +141,14 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
   }
 
   async function remove(): Promise<void> {
-    if (typeof selectedId !== 'number' || !window.confirm('Diesen Rapport wirklich löschen?')) {
+    if (typeof selectedId !== 'number' || !window.confirm(t('workReports.confirmDelete'))) {
       return
     }
     try {
       await window.openfaktura.workReports.delete(selectedId)
       setSelectedId(null)
-      setForm(emptyWorkReport())
-      toast.success('Rapport wurde gelöscht.')
+      setForm(emptyWorkReport(null, settings))
+      toast.success(t('workReports.deleted'))
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -160,7 +162,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
     try {
       const result = await window.openfaktura.workReports.exportPdf(selectedId)
       if (!result.canceled) {
-        toast.success('PDF wurde gespeichert.')
+        toast.success(t('common.pdfSavedShort'))
       }
     } catch (err) {
       setError(errorMessage(err))
@@ -169,13 +171,13 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
 
   async function importOrderItems(): Promise<void> {
     if (!form.orderId) {
-      setError('Bitte zuerst einen Auftrag wählen.')
+      setError(t('workReports.chooseOrderFirst'))
       return
     }
     try {
       const items = await window.openfaktura.workReports.importOrderItems(form.orderId)
       updateField('items', items)
-      toast.success('Auftragspositionen wurden übernommen.')
+      toast.success(t('workReports.orderItemsImported'))
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -183,13 +185,13 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
 
   async function importTimeEntries(): Promise<void> {
     if (!form.customerId) {
-      setError('Bitte zuerst einen Kunden wählen.')
+      setError(t('workReports.chooseCustomerFirst'))
       return
     }
     try {
       const items = await window.openfaktura.workReports.importTimeEntries(form.orderId, form.customerId)
       updateField('items', items)
-      toast.success('Zeiteinträge wurden übernommen.')
+      toast.success(t('workReports.timeImported'))
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -198,12 +200,12 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
   return (
     <div>
       <PageHeader
-        title="Arbeitsrapporte / Lieferscheine"
-        subtitle="Reinigungsrapporte und Lieferungen erfassen, Positionen übernehmen und als PDF ausgeben."
+        title={t('workReports.title')}
+        subtitle={t('workReports.subtitle')}
         actions={
           <Button onClick={startCreate}>
             <Plus className="h-4 w-4" strokeWidth={1.8} />
-            Neuer Rapport
+            {t('workReports.newReport')}
           </Button>
         }
       />
@@ -211,10 +213,10 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Suche">
+            <Field label={t('common.search')}>
               <Input
                 value={query}
-                placeholder="Nummer, Titel, Kunde oder Objekt"
+                placeholder={t('workReports.searchPlaceholder')}
                 onChange={(event) => {
                   const value = event.target.value
                   setQuery(value)
@@ -222,7 +224,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                 }}
               />
             </Field>
-            <Field label="Status">
+            <Field label={t('common.status')}>
               <Select
                 value={status}
                 onChange={(event) => {
@@ -231,15 +233,15 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                   void load(query, value, documentKind).catch((err: unknown) => setError(errorMessage(err)))
                 }}
               >
-                <option value="">Alle</option>
-                {Object.entries(WORK_REPORT_STATUS_LABELS).map(([value, label]) => (
+                <option value="">{t('common.all')}</option>
+                {(['draft','completed','signed'] as WorkReportStatus[]).map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(`labels.workReportStatus.${value}`)}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Belegart">
+            <Field label={t('workReports.documentKind')}>
               <Select
                 value={documentKind}
                 onChange={(event) => {
@@ -248,10 +250,10 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                   void load(query, status, value).catch((err: unknown) => setError(errorMessage(err)))
                 }}
               >
-                <option value="">Alle</option>
-                {Object.entries(WORK_REPORT_KIND_LABELS).map(([value, label]) => (
+                <option value="">{t('common.all')}</option>
+                {(['work_report','delivery_note'] as WorkReportKind[]).map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(`labels.workReportKind.${value}`)}
                   </option>
                 ))}
               </Select>
@@ -261,12 +263,12 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
             {reports.length === 0 ? (
               <EmptyState
                 icon={<ClipboardList className="h-5 w-5" strokeWidth={1.8} />}
-                title="Keine Rapporte"
-                text="Legen Sie den ersten Arbeitsrapport oder Lieferschein an."
+                title={t('workReports.emptyTitle')}
+                text={t('workReports.emptyText')}
                 action={
                   <Button onClick={startCreate}>
                     <Plus className="h-4 w-4" strokeWidth={1.8} />
-                    Neuer Rapport
+                    {t('workReports.newReport')}
                   </Button>
                 }
               />
@@ -278,9 +280,9 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                     <span className="text-xs text-muted">{report.reportNumber}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <StatusBadge status={report.status} label={WORK_REPORT_STATUS_LABELS[report.status]} />
+                    <StatusBadge status={report.status} label={t(`labels.workReportStatus.${report.status}`)} />
                     <p className="text-sm text-muted">
-                      {report.customerName} · {WORK_REPORT_KIND_LABELS[report.documentKind]} · {formatDateDe(report.serviceDate)}
+                      {report.customerName} · {t(`labels.workReportKind.${report.documentKind}`)} · {formatDate(report.serviceDate, locale)}
                     </p>
                   </div>
                 </ListRow>
@@ -292,8 +294,8 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
           {selectedId === null ? (
             <EmptyState
               icon={<ClipboardList className="h-5 w-5" strokeWidth={1.8} />}
-              title="Kein Rapport ausgewählt"
-              text="Wählen Sie links einen Rapport oder legen Sie einen neuen an."
+              title={t('workReports.noneSelectedTitle')}
+              text={t('workReports.noneSelectedText')}
             />
           ) : (
             <form
@@ -305,44 +307,44 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
             >
               {selected ? (
                 <p className="text-sm text-muted">
-                  {selected.reportNumber} · {WORK_REPORT_STATUS_LABELS[selected.status]}
+                  {selected.reportNumber} · {t(`labels.workReportStatus.${selected.status}`)}
                 </p>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Belegart">
+                <Field label={t('workReports.documentKind')}>
                   <Select
                     disabled={locked}
                     value={form.documentKind}
                     onChange={(event) => updateField('documentKind', event.target.value as WorkReportKind)}
                   >
-                    {Object.entries(WORK_REPORT_KIND_LABELS).map(([value, label]) => (
+                    {(['work_report','delivery_note'] as WorkReportKind[]).map((value) => (
                       <option key={value} value={value}>
-                        {label}
+                        {t(`labels.workReportKind.${value}`)}
                       </option>
                     ))}
                   </Select>
                 </Field>
-                <Field label="Status">
+                <Field label={t('common.status')}>
                   <Select
                     disabled={locked}
                     value={form.status}
                     onChange={(event) => updateField('status', event.target.value as WorkReportStatus)}
                   >
-                    {Object.entries(WORK_REPORT_STATUS_LABELS).map(([value, label]) => (
+                    {(['draft','completed','signed'] as WorkReportStatus[]).map((value) => (
                       <option key={value} value={value}>
-                        {label}
+                        {t(`labels.workReportStatus.${value}`)}
                       </option>
                     ))}
                   </Select>
                 </Field>
-                <Field label="Kunde">
+                <Field label={t('common.customer')}>
                   <Select
                     required
                     disabled={locked}
                     value={form.customerId || ''}
                     onChange={(event) => onCustomerChange(Number(event.target.value))}
                   >
-                    <option value="">Kunde wählen</option>
+                    <option value="">{t('common.chooseCustomer')}</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.companyName}
@@ -350,13 +352,13 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                     ))}
                   </Select>
                 </Field>
-                <Field label="Auftrag">
+                <Field label={t('pdf.order')}>
                   <Select
                     disabled={locked}
                     value={form.orderId ?? ''}
                     onChange={(event) => onOrderChange(event.target.value ? Number(event.target.value) : null)}
                   >
-                    <option value="">Kein Auftrag</option>
+                    <option value="">{t('time.noOrder')}</option>
                     {customerOrders.map((order) => (
                       <option key={order.id} value={order.id}>
                         {order.orderNumber} · {order.title}
@@ -365,7 +367,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                   </Select>
                 </Field>
                 <div className="md:col-span-2">
-                  <Field label="Titel">
+                  <Field label={t('common.title')}>
                     <Input
                       required
                       disabled={locked}
@@ -374,7 +376,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                     />
                   </Field>
                 </div>
-                <Field label="Einsatz- / Lieferdatum">
+                <Field label={t('workReports.serviceDate')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -390,23 +392,23 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                 includeBilling={false}
               >
                 <div>
-                  <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
+                  <h2 className="mb-3 text-sm font-semibold">{t('common.siteAddress')}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Strasse">
+                    <Field label={t('common.street')}>
                       <Input
                         disabled={locked}
                         value={form.siteStreet}
                         onChange={(event) => updateField('siteStreet', event.target.value)}
                       />
                     </Field>
-                    <Field label="PLZ">
+                    <Field label={t('common.zip')}>
                       <Input
                         disabled={locked}
                         value={form.siteZip}
                         onChange={(event) => updateField('siteZip', event.target.value)}
                       />
                     </Field>
-                    <Field label="Ort">
+                    <Field label={t('common.city')}>
                       <Input
                         disabled={locked}
                         value={form.siteCity}
@@ -414,7 +416,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                       />
                     </Field>
                     <div className="md:col-span-2">
-                      <Field label="Objekt-Hinweise">
+                      <Field label={t('common.siteNotes')}>
                         <Textarea
                           disabled={locked}
                           value={form.siteNotes}
@@ -425,7 +427,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                   </div>
                 </div>
               </CollapsibleAddressSection>
-              <Field label="Zusammenfassung">
+              <Field label={t('workReports.summary')}>
                 <Textarea
                   disabled={locked}
                   value={form.summary}
@@ -434,16 +436,16 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
               </Field>
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold">Positionen</h2>
+                  <h2 className="text-sm font-semibold">{t('workReports.items')}</h2>
                   {!locked ? (
                     <div className="flex flex-wrap gap-2">
                       {settings.features.time_tracking ? (
                         <Button type="button" variant="secondary" onClick={() => void importTimeEntries()}>
-                          Zeiten übernehmen
+                          {t('workReports.importTime')}
                         </Button>
                       ) : null}
                       <Button type="button" variant="secondary" onClick={() => void importOrderItems()}>
-                        Auftragspositionen übernehmen
+                        {t('workReports.importOrder')}
                       </Button>
                     </div>
                   ) : null}
@@ -453,7 +455,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                     <div key={index} className="grid gap-2 md:grid-cols-[minmax(0,1fr)_150px_90px_auto]">
                       <Input
                         disabled={locked}
-                        placeholder="Arbeit oder Material"
+                        placeholder={t('workReports.itemPlaceholder')}
                         value={item.description}
                         onChange={(event) => {
                           const items = form.items.map((entry, itemIndex) =>
@@ -490,7 +492,7 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                           variant="ghost"
                           onClick={() => updateField('items', form.items.filter((_, itemIndex) => itemIndex !== index))}
                         >
-                          Entfernen
+                          {t('common.remove')}
                         </Button>
                       ) : null}
                     </div>
@@ -503,19 +505,19 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                     className="mt-3"
                     onClick={() => updateField('items', [...form.items, emptyWorkReportItem()])}
                   >
-                    Position hinzufügen
+                    {t('workReports.addItem')}
                   </Button>
                 ) : null}
               </div>
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Unterschrift Kunde">
+                <Field label={t('workReports.signedByCustomer')}>
                   <Input
                     disabled={locked}
                     value={form.signedByCustomer}
                     onChange={(event) => updateField('signedByCustomer', event.target.value)}
                   />
                 </Field>
-                <Field label="Unterschrift Ausführender">
+                <Field label={t('workReports.signedByStaff')}>
                   <Input
                     disabled={locked}
                     value={form.signedByStaff}
@@ -523,7 +525,12 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                   />
                 </Field>
               </div>
-              <Field label="Notizen">
+              <DocumentLanguageSelect
+                disabled={locked}
+                value={form.documentLanguage ?? settings.documentLanguage}
+                onChange={(value) => updateField('documentLanguage', value || settings.documentLanguage)}
+              />
+              <Field label={t('common.notes')}>
                 <Textarea
                   disabled={locked}
                   value={form.notes}
@@ -534,18 +541,18 @@ export function WorkReportsPage({ settings }: { settings: AppSettings }) {
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
                     <Save className="h-4 w-4" strokeWidth={1.8} />
-                    Speichern
+                    {t('common.save')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' ? (
                   <Button type="button" variant="secondary" onClick={() => void exportPdf()}>
                     <FileDown className="h-4 w-4" strokeWidth={1.8} />
-                    PDF exportieren
+                    {t('common.exportPdf')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && !locked ? (
                   <Button type="button" variant="danger" onClick={() => void remove()}>
-                    Löschen
+                    {t('common.delete')}
                   </Button>
                 ) : null}
               </div>

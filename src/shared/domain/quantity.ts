@@ -1,4 +1,23 @@
-const HOUR_UNITS = new Set(['std.', 'std', 'stunde', 'stunden', 'h'])
+const HOUR_UNITS = new Set([
+  'std.',
+  'std',
+  'stunde',
+  'stunden',
+  'h',
+  'hr',
+  'hrs',
+  'hrs.',
+  'heure',
+  'heures',
+  'ora',
+  'ore',
+  'godz',
+  'godz.',
+  'godzina',
+  'godziny',
+  'hora',
+  'horas'
+])
 
 export function isHourUnit(unit: string): boolean {
   return HOUR_UNITS.has(unit.trim().toLowerCase())

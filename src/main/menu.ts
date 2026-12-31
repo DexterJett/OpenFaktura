@@ -1,4 +1,5 @@
 import { app, Menu, type MenuItemConstructorOptions } from 'electron'
+import { t } from '../shared/i18n'
 
 const APP_DISPLAY_NAME = 'OpenFaktura'
 
@@ -8,55 +9,55 @@ export function installApplicationMenu(): void {
   const macAppMenu: MenuItemConstructorOptions = {
     label: APP_DISPLAY_NAME,
     submenu: [
-      { role: 'about', label: `Über ${APP_DISPLAY_NAME}` },
+      { role: 'about', label: t('menu.about', { name: APP_DISPLAY_NAME }) },
       { type: 'separator' },
-      { role: 'services', label: 'Dienste' },
+      { role: 'services', label: t('menu.services') },
       { type: 'separator' },
-      { role: 'hide', label: `${APP_DISPLAY_NAME} ausblenden` },
-      { role: 'hideOthers', label: 'Andere ausblenden' },
-      { role: 'unhide', label: 'Alle einblenden' },
+      { role: 'hide', label: t('menu.hide', { name: APP_DISPLAY_NAME }) },
+      { role: 'hideOthers', label: t('menu.hideOthers') },
+      { role: 'unhide', label: t('menu.unhide') },
       { type: 'separator' },
-      { role: 'quit', label: `${APP_DISPLAY_NAME} beenden` }
+      { role: 'quit', label: t('menu.quit', { name: APP_DISPLAY_NAME }) }
     ]
   }
 
   const editMenu: MenuItemConstructorOptions = {
-    label: 'Bearbeiten',
+    label: t('menu.edit'),
     submenu: [
-      { role: 'undo', label: 'Widerrufen' },
-      { role: 'redo', label: 'Wiederholen' },
+      { role: 'undo', label: t('menu.undo') },
+      { role: 'redo', label: t('menu.redo') },
       { type: 'separator' },
-      { role: 'cut', label: 'Ausschneiden' },
-      { role: 'copy', label: 'Kopieren' },
-      { role: 'paste', label: 'Einfügen' },
+      { role: 'cut', label: t('menu.cut') },
+      { role: 'copy', label: t('menu.copy') },
+      { role: 'paste', label: t('menu.paste') },
       ...(isMac
         ? ([
-            { role: 'pasteAndMatchStyle', label: 'Einsetzen und Stil anpassen' },
-            { role: 'delete', label: 'Löschen' },
-            { role: 'selectAll', label: 'Alles auswählen' }
+            { role: 'pasteAndMatchStyle', label: t('menu.pasteAndMatchStyle') },
+            { role: 'delete', label: t('menu.delete') },
+            { role: 'selectAll', label: t('menu.selectAll') }
           ] as MenuItemConstructorOptions[])
         : ([
-            { role: 'delete', label: 'Löschen' },
+            { role: 'delete', label: t('menu.delete') },
             { type: 'separator' },
-            { role: 'selectAll', label: 'Alles auswählen' }
+            { role: 'selectAll', label: t('menu.selectAll') }
           ] as MenuItemConstructorOptions[]))
     ]
   }
 
   const windowMenu: MenuItemConstructorOptions = {
-    label: 'Fenster',
+    label: t('menu.window'),
     submenu: isMac
       ? [
-          { role: 'minimize', label: 'Minimieren' },
-          { role: 'zoom', label: 'Zoomen' },
+          { role: 'minimize', label: t('menu.minimize') },
+          { role: 'zoom', label: t('menu.zoom') },
           { type: 'separator' },
-          { role: 'front', label: 'Alle nach vorne bringen' },
+          { role: 'front', label: t('menu.front') },
           { type: 'separator' },
-          { role: 'close', label: 'Fenster schliessen' }
+          { role: 'close', label: t('menu.close') }
         ]
       : [
-          { role: 'minimize', label: 'Minimieren' },
-          { role: 'close', label: 'Schliessen' }
+          { role: 'minimize', label: t('menu.minimize') },
+          { role: 'close', label: t('menu.closeShort') }
         ]
   }
 

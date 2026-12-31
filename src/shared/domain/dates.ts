@@ -13,12 +13,22 @@ export function addDaysIso(isoDate: string, days: number): string {
 }
 
 export function formatDateDe(isoDate: string): string {
+  return formatDate(isoDate, 'de')
+}
+
+export function formatDate(isoDate: string, locale: 'de' | 'en' | 'fr' | 'it' | 'pl' | 'pt' = 'de'): string {
   if (!isoDate) {
     return ''
   }
   const [year, month, day] = isoDate.split('-')
   if (!year || !month || !day) {
     return isoDate
+  }
+  if (locale === 'en') {
+    return `${day}/${month}/${year}`
+  }
+  if (locale === 'pt') {
+    return `${day}/${month}/${year}`
   }
   return `${day}.${month}.${year}`
 }

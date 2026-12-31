@@ -1,29 +1,30 @@
 import type { CatalogItemType, DocumentLineItemInput } from '../../shared/types'
 import type { AppDatabase } from './database'
+import { fail } from '../../shared/i18n/fail'
 
 const ITEM_TYPES: CatalogItemType[] = ['service', 'product', 'text']
 
 export function normalizeLineItems(items: DocumentLineItemInput[]): DocumentLineItemInput[] {
   if (!items.length) {
-    throw new Error('Mindestens eine Position ist erforderlich.')
+    fail('errors.lineItemsRequired')
   }
 
   return items.map((item, index) => {
     const description = item.description.trim()
     if (!description) {
-      throw new Error(`Position ${index + 1}: Bezeichnung ist erforderlich.`)
+      fail('errors.lineDescriptionRequired', { index: index + 1 })
     }
     if (!ITEM_TYPES.includes(item.itemType)) {
-      throw new Error(`Position ${index + 1}: Ungültiger Positionstyp.`)
+      fail('errors.lineTypeInvalid', { index: index + 1 })
     }
     const quantity = Number(item.quantity)
     const unitPrice = Number(item.unitPrice)
     const vatRate = Number(item.vatRate)
     if (!Number.isFinite(quantity) || quantity < 0) {
-      throw new Error(`Position ${index + 1}: Menge ist ungültig.`)
+      fail('errors.lineQuantityInvalid', { index: index + 1 })
     }
     if (!Number.isFinite(unitPrice)) {
-      throw new Error(`Position ${index + 1}: Preis ist ungültig.`)
+      fail('errors.linePriceInvalid', { index: index + 1 })
     }
     return {
       itemType: item.itemType,

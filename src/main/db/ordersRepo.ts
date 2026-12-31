@@ -5,6 +5,7 @@ import type { AppDatabase } from './database'
 import { normalizeLineItems, replaceLineItems } from './lineItems'
 import { mapDocumentLineItem, mapOrder } from './mappers'
 import { allocateUniqueNumber } from './numbering'
+import { fail } from '../../shared/i18n/fail'
 
 const ORDER_STATUSES: OrderStatus[] = ['draft', 'in_progress', 'completed', 'invoiced', 'canceled']
 
@@ -33,22 +34,22 @@ const ORDER_SELECT = `
 
 function normalizeInput(db: AppDatabase, input: OrderInput): OrderInput {
   if (!getCustomer(db, input.customerId)) {
-    throw new Error('Bitte wählen Sie einen Kunden.')
+    fail('errors.chooseCustomer')
   }
   const title = input.title.trim()
   if (!title) {
-    throw new Error('Auftragstitel ist erforderlich.')
+    fail('errors.orderTitleRequired')
   }
   if (!ORDER_STATUSES.includes(input.status)) {
-    throw new Error('Ungültiger Auftragsstatus.')
+    fail('errors.orderStatusInvalid')
   }
   const orderDate = input.orderDate.trim() || todayIsoDate()
   if (!isIsoDate(orderDate)) {
-    throw new Error('Auftragsdatum ist ungültig.')
+    fail('errors.orderDateInvalid')
   }
   const plannedServiceDate = input.plannedServiceDate.trim()
   if (plannedServiceDate && !isIsoDate(plannedServiceDate)) {
-    throw new Error('Geplantes Einsatzdatum ist ungültig.')
+    fail('errors.plannedDateInvalid')
   }
 
   return {
@@ -126,12 +127,12 @@ export function createOrder(db: AppDatabase, input: OrderInput): Order {
     )
     const created = db.get<{ id: number }>('SELECT id FROM orders WHERE order_number = ?', [orderNumber])
     if (!created) {
-      throw new Error('Auftrag konnte nicht gespeichert werden.')
+      fail('errors.orderSaveFailed')
     }
     replaceLineItems(db, 'order_items', 'order_id', created.id, data.items)
     const order = getOrder(db, created.id)
     if (!order) {
-      throw new Error('Auftrag konnte nicht gespeichert werden.')
+      fail('errors.orderSaveFailed')
     }
     return order
   })
@@ -140,10 +141,10 @@ export function createOrder(db: AppDatabase, input: OrderInput): Order {
 export function updateOrder(db: AppDatabase, id: number, input: OrderInput): Order {
   const existing = getOrder(db, id)
   if (!existing) {
-    throw new Error('Auftrag wurde nicht gefunden.')
+    fail('errors.orderNotFound')
   }
   if (existing.status === 'invoiced') {
-    throw new Error('Abgerechnete Aufträge können nicht mehr bearbeitet werden.')
+    fail('errors.orderInvoicedLocked')
   }
   const data = normalizeInput(db, input)
   return db.transaction(() => {
@@ -171,7 +172,7 @@ export function updateOrder(db: AppDatabase, id: number, input: OrderInput): Ord
     replaceLineItems(db, 'order_items', 'order_id', id, data.items)
     const updated = getOrder(db, id)
     if (!updated) {
-      throw new Error('Auftrag konnte nicht aktualisiert werden.')
+      fail('errors.orderUpdateFailed')
     }
     return updated
   })
@@ -184,25 +185,25 @@ export function setOrderStatus(db: AppDatabase, id: number, status: OrderStatus)
 export function deleteOrder(db: AppDatabase, id: number): void {
   const existing = getOrder(db, id)
   if (!existing) {
-    throw new Error('Auftrag wurde nicht gefunden.')
+    fail('errors.orderNotFound')
   }
   const linked = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM invoices WHERE order_id = ?', [id])
   if (Number(linked?.count ?? 0) > 0) {
-    throw new Error('Auftrag kann nicht gelöscht werden, weil bereits Rechnungen dazu existieren.')
+    fail('errors.orderHasInvoices')
   }
   const timeEntries = db.get<{ count: number }>(
     'SELECT COUNT(*) AS count FROM time_entries WHERE order_id = ?',
     [id]
   )
   if (Number(timeEntries?.count ?? 0) > 0) {
-    throw new Error('Auftrag kann nicht gelöscht werden, weil Zeiteinträge dazu existieren.')
+    fail('errors.orderHasTime')
   }
   const workReports = db.get<{ count: number }>(
     'SELECT COUNT(*) AS count FROM work_reports WHERE order_id = ?',
     [id]
   )
   if (Number(workReports?.count ?? 0) > 0) {
-    throw new Error('Auftrag kann nicht gelöscht werden, weil Arbeitsrapporte dazu existieren.')
+    fail('errors.orderHasReports')
   }
   db.transaction(() => {
     db.run('DELETE FROM order_items WHERE order_id = ?', [id])

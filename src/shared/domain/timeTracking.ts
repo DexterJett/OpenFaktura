@@ -3,6 +3,7 @@ import { todayIsoDate } from './dates'
 import { defaultVatRate } from './documents'
 import { roundHalfUp } from './money'
 import { decimalHoursToHoursMinutes, hoursMinutesToDecimalHours } from './quantity'
+import { fail } from '../i18n/fail'
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -12,13 +13,13 @@ export function isClockTime(value: string): boolean {
 
 export function durationHoursFromTimes(startTime: string, endTime: string): number {
   if (!isClockTime(startTime) || !isClockTime(endTime)) {
-    throw new Error('Start- und Endzeit müssen im Format HH:MM angegeben werden.')
+    fail('errors.timeFormat')
   }
   const [startHour, startMinute] = startTime.split(':').map(Number)
   const [endHour, endMinute] = endTime.split(':').map(Number)
   const minutes = endHour * 60 + endMinute - (startHour * 60 + startMinute)
   if (minutes <= 0) {
-    throw new Error('Die Endzeit muss nach der Startzeit liegen.')
+    fail('errors.timeOrder')
   }
   return hoursMinutesToDecimalHours(0, minutes)
 }
@@ -31,12 +32,12 @@ export function resolveDurationHours(input: Pick<TimeEntryInput, 'startTime' | '
   }
   const duration = Number(input.durationHours)
   if (!Number.isFinite(duration) || duration <= 0) {
-    throw new Error('Bitte Stunden oder eine gültige Start- und Endzeit angeben.')
+    fail('errors.timeHoursOrRange')
   }
   const { hours, minutes } = decimalHoursToHoursMinutes(duration)
   const snapped = hoursMinutesToDecimalHours(hours, minutes)
   if (snapped <= 0) {
-    throw new Error('Bitte Stunden oder eine gültige Start- und Endzeit angeben.')
+    fail('errors.timeHoursOrRange')
   }
   return snapped
 }

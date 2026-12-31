@@ -20,6 +20,7 @@ import type { AppSettings, DashboardStats } from '@shared/types'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Banner, Card, IconBadge, PageHeader } from '../components/ui'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
 interface DashboardCard {
   label: string
@@ -31,6 +32,7 @@ interface DashboardCard {
 }
 
 export function DashboardPage({ settings }: { settings: AppSettings }) {
+  const { t } = useI18n()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [error, setError] = useState('')
 
@@ -42,41 +44,41 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
   }, [settings])
 
   const cards: DashboardCard[] = [
-    { label: 'Kunden', value: stats?.customerCount ?? null, to: '/kunden', icon: Users },
+    { label: t('dashboard.customers'), value: stats?.customerCount ?? null, to: '/kunden', icon: Users },
     ...(settings.features.quotes
-      ? [{ label: 'Angebote', value: stats?.quoteCount ?? null, to: '/angebote', icon: FileText }]
+      ? [{ label: t('dashboard.quotes'), value: stats?.quoteCount ?? null, to: '/angebote', icon: FileText }]
       : []),
-    { label: 'Aufträge', value: stats?.orderCount ?? null, to: '/auftraege', icon: Briefcase },
-    { label: 'Offene Rechnungen', value: stats?.openInvoiceCount ?? null, to: '/rechnungen', icon: Receipt },
-    { label: 'Überfällige Rechnungen', value: stats?.overdueInvoiceCount ?? null, to: '/rechnungen', icon: TriangleAlert },
+    { label: t('dashboard.orders'), value: stats?.orderCount ?? null, to: '/auftraege', icon: Briefcase },
+    { label: t('dashboard.openInvoices'), value: stats?.openInvoiceCount ?? null, to: '/rechnungen', icon: Receipt },
+    { label: t('dashboard.overdueInvoices'), value: stats?.overdueInvoiceCount ?? null, to: '/rechnungen', icon: TriangleAlert },
     {
-      label: 'Bezahlter Umsatz',
+      label: t('dashboard.paidRevenue'),
       value: stats?.paidRevenue ?? null,
       display: 'money',
       currency: stats?.paidRevenueCurrency,
       to: '/rechnungen',
       icon: Banknote
     },
-    { label: 'Katalog-Einträge', value: stats?.catalogCount ?? null, to: '/katalog', icon: Package },
+    { label: t('dashboard.catalogItems'), value: stats?.catalogCount ?? null, to: '/katalog', icon: Package },
     ...(settings.features.recurring_invoices
-      ? [{ label: 'Fällige Vorlagen', value: stats?.dueRecurringCount ?? null, to: '/wiederkehrend', icon: Repeat }]
+      ? [{ label: t('dashboard.dueTemplates'), value: stats?.dueRecurringCount ?? null, to: '/wiederkehrend', icon: Repeat }]
       : []),
     ...(settings.features.dunning
-      ? [{ label: 'Mahnungen fällig', value: stats?.dunningNeededCount ?? null, to: '/mahnwesen', icon: TriangleAlert }]
+      ? [{ label: t('dashboard.dunningDue'), value: stats?.dunningNeededCount ?? null, to: '/mahnwesen', icon: TriangleAlert }]
       : []),
     ...(settings.features.time_tracking
-      ? [{ label: 'Offene Stunden', value: stats?.unbilledTimeCount ?? null, to: '/zeiterfassung', icon: Clock3 }]
+      ? [{ label: t('dashboard.openHours'), value: stats?.unbilledTimeCount ?? null, to: '/zeiterfassung', icon: Clock3 }]
       : []),
     ...(settings.features.work_reports
-      ? [{ label: 'Arbeitsrapporte', value: stats?.workReportCount ?? null, to: '/rapporte', icon: ClipboardList }]
+      ? [{ label: t('dashboard.workReports'), value: stats?.workReportCount ?? null, to: '/rapporte', icon: ClipboardList }]
       : []),
     ...(settings.features.expenses
-      ? [{ label: 'Ausgaben', value: stats?.expenseCount ?? null, to: '/ausgaben', icon: Wallet }]
+      ? [{ label: t('dashboard.expenses'), value: stats?.expenseCount ?? null, to: '/ausgaben', icon: Wallet }]
       : []),
     ...(settings.features.revenue_overview
       ? [
           {
-            label: 'Einnahmen-Übersicht',
+            label: t('dashboard.revenueOverview'),
             value: stats?.paidRevenue ?? null,
             display: 'money' as const,
             currency: stats?.paidRevenueCurrency,
@@ -90,25 +92,27 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
   return (
     <div>
       <PageHeader
-        title="Übersicht"
-        subtitle="Aktueller Stand von Kunden, Aufträgen, offenen und überfälligen Rechnungen sowie bezahltem Umsatz."
+        title={t('dashboard.title')}
+        subtitle={t('dashboard.subtitle')}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
       {settings.features.recurring_invoices && (stats?.dueRecurringCount ?? 0) > 0 ? (
         <Banner tone="info">
-          {stats?.dueRecurringCount} wiederkehrende Vorlage
-          {(stats?.dueRecurringCount ?? 0) === 1 ? ' ist' : 'n sind'} fällig.{' '}
+          {(stats?.dueRecurringCount ?? 0) === 1
+            ? t('dashboard.dueTemplatesBanner_one', { count: stats?.dueRecurringCount ?? 0 })
+            : t('dashboard.dueTemplatesBanner_other', { count: stats?.dueRecurringCount ?? 0 })}{' '}
           <Link className="underline" to="/wiederkehrend">
-            Jetzt abrechnen
+            {t('dashboard.billNow')}
           </Link>
         </Banner>
       ) : null}
       {settings.features.dunning && (stats?.dunningNeededCount ?? 0) > 0 ? (
         <Banner tone="info">
-          {stats?.dunningNeededCount} überfällige Rechnung
-          {(stats?.dunningNeededCount ?? 0) === 1 ? '' : 'en'} brauchen eine Mahnung.{' '}
+          {(stats?.dunningNeededCount ?? 0) === 1
+            ? t('dashboard.dunningBanner_one', { count: stats?.dunningNeededCount ?? 0 })
+            : t('dashboard.dunningBanner_other', { count: stats?.dunningNeededCount ?? 0 })}{' '}
           <Link className="underline" to="/mahnwesen">
-            Zum Mahnwesen
+            {t('dashboard.goToDunning')}
           </Link>
         </Banner>
       ) : null}
@@ -143,23 +147,23 @@ export function DashboardPage({ settings }: { settings: AppSettings }) {
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>
-          <h2 className="text-base font-semibold">Schnellstart</h2>
+          <h2 className="text-base font-semibold">{t('dashboard.quickStart')}</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             <QuickLink to="/kunden" primary>
               <Plus className="h-4 w-4" strokeWidth={1.8} />
-              Kunde anlegen
+              {t('dashboard.createCustomer')}
             </QuickLink>
-            {settings.features.quotes ? <QuickLink to="/angebote">Angebot erstellen</QuickLink> : null}
-            <QuickLink to="/auftraege">Auftrag erfassen</QuickLink>
-            <QuickLink to="/rechnungen">Rechnung stellen</QuickLink>
-            {settings.features.time_tracking ? <QuickLink to="/zeiterfassung">Zeit erfassen</QuickLink> : null}
-            {settings.features.work_reports ? <QuickLink to="/rapporte">Rapport schreiben</QuickLink> : null}
-            {settings.features.expenses ? <QuickLink to="/ausgaben">Ausgabe erfassen</QuickLink> : null}
-            <QuickLink to="/einstellungen">Firmendaten prüfen</QuickLink>
+            {settings.features.quotes ? <QuickLink to="/angebote">{t('dashboard.createQuote')}</QuickLink> : null}
+            <QuickLink to="/auftraege">{t('dashboard.createOrder')}</QuickLink>
+            <QuickLink to="/rechnungen">{t('dashboard.createInvoice')}</QuickLink>
+            {settings.features.time_tracking ? <QuickLink to="/zeiterfassung">{t('dashboard.trackTime')}</QuickLink> : null}
+            {settings.features.work_reports ? <QuickLink to="/rapporte">{t('dashboard.writeReport')}</QuickLink> : null}
+            {settings.features.expenses ? <QuickLink to="/ausgaben">{t('dashboard.createExpense')}</QuickLink> : null}
+            <QuickLink to="/einstellungen">{t('dashboard.checkCompany')}</QuickLink>
           </div>
         </Card>
         <Card>
-          <h2 className="text-base font-semibold">Aktive Module</h2>
+          <h2 className="text-base font-semibold">{t('dashboard.activeModules')}</h2>
           <ul className="mt-3 space-y-1 text-sm text-muted">
             {(stats?.enabledModules ?? []).map((moduleName) => (
               <li key={moduleName}>{moduleName}</li>

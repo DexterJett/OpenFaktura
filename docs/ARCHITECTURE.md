@@ -5,7 +5,7 @@ OpenFaktura ist eine lokale Desktop-Anwendung. Alle Fachdaten liegen in einer SQ
 ## Schichten
 
 ```
-Renderer (React, Deutsch)
+Renderer (React, mehrsprachig)
     │  window.openfaktura  (typed IPC)
 Preload (contextBridge, contextIsolation)
     │
@@ -31,7 +31,7 @@ Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Unter Windows is
 
 - `schema_migrations`
 - `settings` (eine Zeile mit JSON-Payload)
-- `customers` inkl. separater Einsatz-/Objektadresse
+- `customers` inkl. separater Einsatz-/Objektadresse und optionaler Dokumentsprache
 - `catalog_items`
 - `orders` und `order_items`
 - `invoices` und `invoice_items`

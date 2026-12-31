@@ -11,6 +11,7 @@ import type { AppDatabase } from './database'
 import { getInvoice, refreshOverdueInvoices } from './invoicesRepo'
 import { mapDunningNotice } from './mappers'
 import { getSettings } from './settingsRepo'
+import { fail } from '../../shared/i18n/fail'
 
 function nowIso(): string {
   return new Date().toISOString()
@@ -104,38 +105,38 @@ export function createDunningNotice(db: AppDatabase, input: DunningNoticeInput):
   refreshOverdueInvoices(db)
   const invoice = getInvoice(db, input.invoiceId)
   if (!invoice) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   if (invoice.documentType === 'credit_note') {
-    throw new Error('Für Gutschriften können keine Mahnungen erstellt werden.')
+    fail('errors.dunningCreditNote')
   }
   if (invoice.status !== 'open' && invoice.status !== 'overdue') {
-    throw new Error('Mahnungen sind nur für offene oder überfällige Rechnungen möglich.')
+    fail('errors.dunningOnlyOpen')
   }
   const today = todayIsoDate()
   if (!invoice.dueDate || invoice.dueDate >= today) {
-    throw new Error('Die Rechnung ist noch nicht überfällig.')
+    fail('errors.invoiceNotOverdue')
   }
 
   const currentLevel = currentLevelFor(db, invoice.id)
   const nextLevel = nextDunningLevel(currentLevel)
   if (!nextLevel) {
-    throw new Error('Die höchste Mahnstufe ist bereits erreicht.')
+    fail('errors.dunningMaxLevel')
   }
 
   const settings = getSettings(db)
   const defaults = dunningLevelSettings(settings.dunning, nextLevel)
   const noticeDate = (input.noticeDate ?? '').trim() || today
   if (!isIsoDate(noticeDate)) {
-    throw new Error('Mahndatum ist ungültig.')
+    fail('errors.noticeDateInvalid')
   }
   const dueDate = (input.dueDate ?? '').trim() || addDaysIso(noticeDate, defaults.graceDays || 10)
   if (!isIsoDate(dueDate)) {
-    throw new Error('Neue Zahlungsfrist ist ungültig.')
+    fail('errors.newDueDateInvalid')
   }
   const feeAmount = input.feeAmount == null ? defaults.feeAmount : Number(input.feeAmount)
   if (!Number.isFinite(feeAmount) || feeAmount < 0) {
-    throw new Error('Mahngebühr ist ungültig.')
+    fail('errors.dunningFeeInvalid')
   }
   const roundedFee = roundMoney(feeAmount, invoice.currency, settings.bank.roundFiveRappen)
   const totalDue = roundMoney(
@@ -154,7 +155,7 @@ export function createDunningNotice(db: AppDatabase, input: DunningNoticeInput):
   const created = db.get<{ id: number }>('SELECT MAX(id) AS id FROM dunning_notices')
   const notice = created ? getDunningNotice(db, created.id) : undefined
   if (!notice) {
-    throw new Error('Mahnung konnte nicht gespeichert werden.')
+    fail('errors.dunningSaveFailed')
   }
   return notice
 }
@@ -165,11 +166,11 @@ export function previewNextDunning(
 ): { level: DunningLevel; feeAmount: number; dueDate: string } {
   const invoice = getInvoice(db, invoiceId)
   if (!invoice) {
-    throw new Error('Rechnung wurde nicht gefunden.')
+    fail('errors.invoiceNotFound')
   }
   const nextLevel = nextDunningLevel(currentLevelFor(db, invoiceId))
   if (!nextLevel) {
-    throw new Error('Die höchste Mahnstufe ist bereits erreicht.')
+    fail('errors.dunningMaxLevel')
   }
   const settings = getSettings(db)
   const defaults = dunningLevelSettings(settings.dunning, nextLevel)

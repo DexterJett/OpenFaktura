@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import type { AppSettings } from '@shared/types'
 import { Banner } from './components/ui'
+import { I18nProvider, useI18n } from './i18n/I18nProvider'
 import { AppShell } from './layout/AppShell'
 import { errorMessage } from './lib/errors'
 import { CatalogPage } from './pages/CatalogPage'
@@ -33,6 +34,24 @@ export default function App() {
     void refreshSettings()
   }, [refreshSettings])
 
+  return (
+    <I18nProvider settings={settings}>
+      <AppRoutes settings={settings} error={error} onSaved={setSettings} />
+    </I18nProvider>
+  )
+}
+
+function AppRoutes({
+  settings,
+  error,
+  onSaved
+}: {
+  settings: AppSettings | null
+  error: string
+  onSaved: (settings: AppSettings) => void
+}) {
+  const { t } = useI18n()
+
   if (error) {
     return (
       <div className="p-8">
@@ -42,7 +61,7 @@ export default function App() {
   }
 
   if (!settings) {
-    return <div className="p-8 text-sm text-muted">OpenFaktura wird geladen…</div>
+    return <div className="p-8 text-sm text-muted">{t('app.loading')}</div>
   }
 
   return (
@@ -53,7 +72,7 @@ export default function App() {
         <Route path="katalog" element={<CatalogPage settings={settings} />} />
         <Route
           path="einstellungen"
-          element={<SettingsPage settings={settings} onSaved={setSettings} />}
+          element={<SettingsPage settings={settings} onSaved={onSaved} />}
         />
         <Route
           path="angebote"

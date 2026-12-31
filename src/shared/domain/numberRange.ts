@@ -1,4 +1,5 @@
 import type { NumberRange } from '../types'
+import { fail } from '../i18n/fail'
 
 const TOKEN_PATTERN = /\{(prefix|year|yy|number)(?::(\d+))?\}/g
 
@@ -8,7 +9,7 @@ export function formatNumberRange(
   sequence: number = range.nextNumber
 ): string {
   if (!Number.isInteger(sequence) || sequence < 1) {
-    throw new Error('Die laufende Nummer muss eine positive Ganzzahl sein.')
+    fail('errors.numberRangePositive')
   }
 
   return range.pattern.replace(TOKEN_PATTERN, (_match, token: string, width?: string) => {

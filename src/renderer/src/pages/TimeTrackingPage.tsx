@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Clock3, Plus, Save } from 'lucide-react'
-import { formatDateDe } from '@shared/domain/dates'
+import { formatDate } from '@shared/domain/dates'
 import { formatMoney } from '@shared/domain/money'
 import { formatQuantity } from '@shared/domain/quantity'
 import { emptyTimeEntry, timeEntryNetAmount } from '@shared/domain/timeTracking'
 import {
-  TIME_BILLING_STATUS_LABELS,
   type AppSettings,
   type Customer,
   type Invoice,
@@ -20,14 +19,16 @@ import { StatusBadge } from '../components/StatusBadge'
 import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
 import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
-const BILLING_FILTERS: Array<{ id: TimeBillingStatus | ''; label: string }> = [
-  { id: '', label: 'Alle' },
-  { id: 'unbilled', label: TIME_BILLING_STATUS_LABELS.unbilled },
-  { id: 'billed', label: TIME_BILLING_STATUS_LABELS.billed }
+const BILLING_FILTERS: Array<{ id: TimeBillingStatus | ''; labelKey: 'common.all' | 'labels.timeBilling.unbilled' | 'labels.timeBilling.billed' }> = [
+  { id: '', labelKey: 'common.all' as const },
+  { id: 'unbilled', labelKey: 'labels.timeBilling.unbilled' as const },
+  { id: 'billed', labelKey: 'labels.timeBilling.billed' as const }
 ]
 
 export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const [entries, setEntries] = useState<TimeEntry[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
@@ -113,11 +114,11 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
       if (selectedId === 'new') {
         const created = await window.openfaktura.timeEntries.create(form)
         startEdit(created)
-        toast.success('Zeiteintrag wurde angelegt.')
+        toast.success(t('time.created'))
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.timeEntries.update(selectedId, form)
         startEdit(updated)
-        toast.success('Zeiteintrag wurde gespeichert.')
+        toast.success(t('time.saved'))
       }
       await load()
     } catch (err) {
@@ -128,14 +129,14 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
   }
 
   async function remove(): Promise<void> {
-    if (typeof selectedId !== 'number' || !window.confirm('Diesen Zeiteintrag wirklich löschen?')) {
+    if (typeof selectedId !== 'number' || !window.confirm(t('time.confirmDelete'))) {
       return
     }
     try {
       await window.openfaktura.timeEntries.delete(selectedId)
       setSelectedId(null)
       setForm(emptyTimeEntry(settings))
-      toast.success('Zeiteintrag wurde gelöscht.')
+      toast.success(t('time.deleted'))
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -157,7 +158,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
       navigate('/rechnungen', {
         state: {
           invoiceId: invoice.id,
-          notice: `Rechnung ${invoice.invoiceNumber} wurde aus der Zeiterfassung erstellt.`
+          notice: t('time.invoiceCreated', { number: invoice.invoiceNumber })
         }
       })
     } catch (err) {
@@ -168,12 +169,12 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
   return (
     <div>
       <PageHeader
-        title="Zeiterfassung"
-        subtitle="Stunden auf Kunden und Aufträge erfassen und offene Einträge mit einem Klick in eine Rechnung übernehmen."
+        title={t('time.title')}
+        subtitle={t('time.subtitle')}
         actions={
           <Button onClick={startCreate}>
             <Plus className="h-4 w-4" strokeWidth={1.8} />
-            Neuer Zeiteintrag
+            {t('time.newEntry')}
           </Button>
         }
       />
@@ -181,10 +182,10 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Suche">
+            <Field label={t('common.search')}>
               <Input
                 value={query}
-                placeholder="Beschreibung, Kunde oder Auftrag"
+                placeholder={t('time.searchPlaceholder')}
                 onChange={(event) => {
                   const value = event.target.value
                   setQuery(value)
@@ -194,7 +195,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                 }}
               />
             </Field>
-            <Field label="Abrechnung">
+            <Field label={t('time.billing')}>
               <Select
                 value={billingStatus}
                 onChange={(event) => {
@@ -204,13 +205,13 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                 }}
               >
                 {BILLING_FILTERS.map((filter) => (
-                  <option key={filter.label} value={filter.id}>
-                    {filter.label}
+                  <option key={filter.labelKey} value={filter.id}>
+                    {t(filter.labelKey)}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Kunde">
+            <Field label={t('common.customer')}>
               <Select
                 value={customerId}
                 onChange={(event) => {
@@ -220,7 +221,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                   void load(query, value, '', billingStatus).catch((err: unknown) => setError(errorMessage(err)))
                 }}
               >
-                <option value="">Alle Kunden</option>
+                <option value="">{t('time.allCustomers')}</option>
                 {customers.map((customer) => (
                   <option key={customer.id} value={customer.id}>
                     {customer.companyName}
@@ -228,7 +229,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                 ))}
               </Select>
             </Field>
-            <Field label="Auftrag">
+            <Field label={t('pdf.order')}>
               <Select
                 value={orderId}
                 onChange={(event) => {
@@ -239,7 +240,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                   )
                 }}
               >
-                <option value="">Alle Aufträge</option>
+                <option value="">{t('time.allOrders')}</option>
                 {filterOrders.map((order) => (
                   <option key={order.id} value={order.id}>
                     {order.orderNumber} · {order.title}
@@ -252,12 +253,12 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
             {entries.length === 0 ? (
               <EmptyState
                 icon={<Clock3 className="h-5 w-5" strokeWidth={1.8} />}
-                title="Keine Zeiteinträge"
-                text="Erfassen Sie die erste Arbeitszeit oder passen Sie die Filter an."
+                title={t('time.emptyTitle')}
+                text={t('time.emptyText')}
                 action={
                   <Button onClick={startCreate}>
                     <Plus className="h-4 w-4" strokeWidth={1.8} />
-                    Neuer Zeiteintrag
+                    {t('time.newEntry')}
                   </Button>
                 }
               />
@@ -278,20 +279,20 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     <button className="min-w-0 flex-1 text-left" onClick={() => startEdit(entry)}>
                       <div className="flex items-center justify-between gap-3">
                         <p className="font-medium">{entry.description}</p>
-                        <span className="text-xs text-muted">{formatDateDe(entry.workDate)}</span>
+                        <span className="text-xs text-muted">{formatDate(entry.workDate, locale)}</span>
                       </div>
                       <p className="mt-1 text-sm text-muted">
                         {entry.customerName}
-                        {entry.orderNumber ? ` · ${entry.orderNumber}` : ''} · {formatQuantity(entry.durationHours, 'Std.')} Std. ·{' '}
+                        {entry.orderNumber ? ` · ${entry.orderNumber}` : ''} · {t('time.hoursUnit', { quantity: formatQuantity(entry.durationHours, 'Std.') })} ·{' '}
                         {formatMoney(timeEntryNetAmount(entry), settings.bank.defaultCurrency)}
-                        {entry.billedInvoiceNumber ? ` · ${entry.billedInvoiceNumber}` : entry.billable ? ' · offen' : ' · nicht verrechenbar'}
+                        {entry.billedInvoiceNumber ? ` · ${entry.billedInvoiceNumber}` : entry.billable ? ` · ${t('time.open')}` : ` · ${t('time.notBillable')}`}
                       </p>
                     </button>
                   </div>
                   <div className="mt-2 pl-7">
                     <StatusBadge
                       status={entry.billedInvoiceId ? 'billed' : 'unbilled'}
-                      label={entry.billedInvoiceId ? 'Abgerechnet' : 'Offen'}
+                      label={entry.billedInvoiceId ? t('time.billed') : t('labels.invoiceStatus.open')}
                     />
                   </div>
                 </ListRow>
@@ -300,19 +301,19 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
           </div>
           {billableEntries.length > 0 ? (
             <div className="mt-4 space-y-3 rounded-xl border border-line bg-paper p-3">
-              <p className="text-sm font-medium">1-Klick-Übernahme in Rechnung</p>
+              <p className="text-sm font-medium">{t('time.oneClick')}</p>
               <p className="text-xs text-muted">
-                {checkedIds.length} offene Einträge ausgewählt. Bereits abgerechnete Stunden bleiben gesperrt.
+                {t('time.selectedOpen', { count: checkedIds.length })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" disabled={checkedIds.length === 0} onClick={() => void billSelected()}>
-                  Neue Rechnung
+                  {t('time.newInvoice')}
                 </Button>
                 <Select
                   value={appendInvoiceId}
                   onChange={(event) => setAppendInvoiceId(event.target.value ? Number(event.target.value) : '')}
                 >
-                  <option value="">Entwurf wählen</option>
+                  <option value="">{t('time.chooseDraft')}</option>
                   {draftInvoices.map((invoice) => (
                     <option key={invoice.id} value={invoice.id}>
                       {invoice.invoiceNumber} · {invoice.customerName}
@@ -325,7 +326,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                   disabled={checkedIds.length === 0 || !appendInvoiceId}
                   onClick={() => void billSelected(Number(appendInvoiceId))}
                 >
-                  An Entwurf anhängen
+                  {t('time.appendToDraft')}
                 </Button>
               </div>
             </div>
@@ -335,8 +336,8 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
           {selectedId === null ? (
             <EmptyState
               icon={<Clock3 className="h-5 w-5" strokeWidth={1.8} />}
-              title="Kein Zeiteintrag ausgewählt"
-              text="Wählen Sie links einen Eintrag oder legen Sie einen neuen an."
+              title={t('time.noneSelectedTitle')}
+              text={t('time.noneSelectedText')}
             />
           ) : (
             <form
@@ -348,12 +349,12 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
             >
               {selected ? (
                 <p className="text-sm text-muted">
-                  {formatDateDe(selected.workDate)}
-                  {selected.billedInvoiceNumber ? ` · abgerechnet mit ${selected.billedInvoiceNumber}` : ''}
+                  {formatDate(selected.workDate, locale)}
+                  {selected.billedInvoiceNumber ? ` · ${t('time.billedWith', { number: selected.billedInvoiceNumber })}` : ''}
                 </p>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Kunde">
+                <Field label={t('common.customer')}>
                   <Select
                     required
                     disabled={locked}
@@ -363,7 +364,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                       setForm((current) => ({ ...current, customerId: nextCustomerId, orderId: null }))
                     }}
                   >
-                    <option value="">Kunde wählen</option>
+                    <option value="">{t('common.chooseCustomer')}</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.companyName}
@@ -371,13 +372,13 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     ))}
                   </Select>
                 </Field>
-                <Field label="Auftrag">
+                <Field label={t('pdf.order')}>
                   <Select
                     disabled={locked}
                     value={form.orderId ?? ''}
                     onChange={(event) => updateField('orderId', event.target.value ? Number(event.target.value) : null)}
                   >
-                    <option value="">Kein Auftrag</option>
+                    <option value="">{t('time.noOrder')}</option>
                     {customerOrders.map((order) => (
                       <option key={order.id} value={order.id}>
                         {order.orderNumber} · {order.title}
@@ -385,7 +386,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     ))}
                   </Select>
                 </Field>
-                <Field label="Datum">
+                <Field label={t('common.date')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -393,7 +394,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('workDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Dauer">
+                <Field label={t('time.duration')}>
                   <QuantityInput
                     disabled={locked}
                     quantity={form.durationHours}
@@ -401,7 +402,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     onChange={(quantity) => updateField('durationHours', quantity)}
                   />
                 </Field>
-                <Field label="Startzeit">
+                <Field label={t('time.startTime')}>
                   <Input
                     type="time"
                     disabled={locked}
@@ -409,7 +410,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('startTime', event.target.value)}
                   />
                 </Field>
-                <Field label="Endzeit">
+                <Field label={t('time.endTime')}>
                   <Input
                     type="time"
                     disabled={locked}
@@ -417,7 +418,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('endTime', event.target.value)}
                   />
                 </Field>
-                <Field label="Stundensatz">
+                <Field label={t('time.hourlyRate')}>
                   <Input
                     type="number"
                     step="0.05"
@@ -426,7 +427,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                     onChange={(event) => updateField('hourlyRate', Number(event.target.value))}
                   />
                 </Field>
-                <Field label="MWST-Satz">
+                <Field label={t('common.vatRate')}>
                   <Input
                     type="number"
                     step="0.1"
@@ -436,7 +437,7 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                   />
                 </Field>
               </div>
-              <Field label="Beschreibung">
+              <Field label={t('common.description')}>
                 <Textarea
                   required
                   disabled={locked}
@@ -451,9 +452,9 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                   checked={form.billable}
                   onChange={(event) => updateField('billable', event.target.checked)}
                 />
-                Verrechenbar
+                {t('time.billable')}
               </label>
-              <Field label="Notizen">
+              <Field label={t('common.notes')}>
                 <Textarea
                   disabled={locked}
                   value={form.notes}
@@ -464,12 +465,12 @@ export function TimeTrackingPage({ settings }: { settings: AppSettings }) {
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
                     <Save className="h-4 w-4" strokeWidth={1.8} />
-                    Speichern
+                    {t('common.save')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && !locked ? (
                   <Button type="button" variant="danger" onClick={() => void remove()}>
-                    Löschen
+                    {t('common.delete')}
                   </Button>
                 ) : null}
               </div>

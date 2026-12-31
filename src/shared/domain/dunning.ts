@@ -1,5 +1,5 @@
+import { t } from '../i18n'
 import type { DunningLevel, DunningSettings } from '../types'
-import { DUNNING_LEVEL_LABELS } from '../types'
 
 export function nextDunningLevel(currentLevel: number): DunningLevel | null {
   if (currentLevel <= 0) {
@@ -16,9 +16,9 @@ export function nextDunningLevel(currentLevel: number): DunningLevel | null {
 
 export function dunningLevelLabel(level: number): string {
   if (level === 1 || level === 2 || level === 3) {
-    return DUNNING_LEVEL_LABELS[level]
+    return t(`labels.dunningLevel.${level}`)
   }
-  return 'Keine Mahnung'
+  return t('labels.dunningLevel.none')
 }
 
 export function dunningLevelSettings(settings: DunningSettings, level: DunningLevel) {

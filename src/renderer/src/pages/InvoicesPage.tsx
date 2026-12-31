@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, FileDown, FileText, Plus, Save } from 'lucide-react'
 import { applyCustomerToInvoice, emptyInvoice } from '@shared/domain/documents'
-import { formatDateDe, todayIsoDate } from '@shared/domain/dates'
+import { formatDate, todayIsoDate } from '@shared/domain/dates'
 import { formatMoney } from '@shared/domain/money'
 import {
-  INVOICE_DOCUMENT_TYPE_LABELS,
-  INVOICE_STATUS_LABELS,
   type AppSettings,
   type CatalogItem,
   type CurrencyCode,
@@ -22,16 +20,18 @@ import { LineItemsEditor } from '../components/LineItemsEditor'
 import { triggerCelebration } from '../components/CelebrationEffect'
 import { StatusBadge } from '../components/StatusBadge'
 import { Banner, Button, Card, EmptyState, Field, Input, ListRow, PageHeader, Select, Textarea } from '../components/ui'
+import { DocumentLanguageSelect } from '../components/DocumentLanguageSelect'
 import { useToast } from '../components/ToastProvider'
 import { errorMessage } from '../lib/errors'
+import { useI18n } from '../i18n/I18nProvider'
 
-const STATUS_FILTERS: Array<{ id: InvoiceStatus | ''; label: string }> = [
-  { id: '', label: 'Alle' },
-  { id: 'draft', label: 'Entwurf' },
-  { id: 'open', label: 'Offen' },
-  { id: 'paid', label: 'Bezahlt' },
-  { id: 'overdue', label: 'Überfällig' },
-  { id: 'canceled', label: 'Storniert' }
+const STATUS_FILTERS: Array<{ id: InvoiceStatus | ''; labelKey: 'common.all' | 'labels.invoiceStatus.draft' | 'labels.invoiceStatus.open' | 'labels.invoiceStatus.paid' | 'labels.invoiceStatus.overdue' | 'labels.invoiceStatus.canceled' }> = [
+  { id: '', labelKey: 'common.all' as const },
+  { id: 'draft', labelKey: 'labels.invoiceStatus.draft' as const },
+  { id: 'open', labelKey: 'labels.invoiceStatus.open' as const },
+  { id: 'paid', labelKey: 'labels.invoiceStatus.paid' as const },
+  { id: 'overdue', labelKey: 'labels.invoiceStatus.overdue' as const },
+  { id: 'canceled', labelKey: 'labels.invoiceStatus.canceled' as const }
 ]
 
 export function InvoicesPage({
@@ -41,6 +41,7 @@ export function InvoicesPage({
   settings: AppSettings
   documentType?: InvoiceDocumentType | ''
 }) {
+  const { t, locale } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -61,7 +62,7 @@ export function InvoicesPage({
     [invoices, selectedId]
   )
   const locked = selected?.status === 'paid' || selected?.status === 'canceled'
-  const title = documentType === 'credit_note' ? 'Gutschriften' : 'Rechnungen'
+  const title = documentType === 'credit_note' ? t('invoices.creditNotesTitle') : t('invoices.title')
 
   async function load(search = query, statusFilter = status): Promise<void> {
     const [invoiceRows, customerRows, catalogRows, qr] = await Promise.all([
@@ -131,6 +132,7 @@ export function InvoicesPage({
       status: invoice.status,
       currency: invoice.currency,
       notes: invoice.notes,
+      documentLanguage: invoice.documentLanguage,
       items: invoice.items.map((item) => ({
         itemType: item.itemType,
         catalogItemId: item.catalogItemId,
@@ -161,11 +163,11 @@ export function InvoicesPage({
       if (selectedId === 'new') {
         const created = await window.openfaktura.invoices.create(form)
         startEdit(created)
-        toast.success(`${INVOICE_DOCUMENT_TYPE_LABELS[created.documentType]} ${created.invoiceNumber} wurde angelegt.`)
+        toast.success(t('invoices.created', { type: t(`labels.invoiceType.${created.documentType}`), number: created.invoiceNumber }))
       } else if (typeof selectedId === 'number') {
         const updated = await window.openfaktura.invoices.update(selectedId, form)
         startEdit(updated)
-        toast.success('Beleg wurde gespeichert.')
+        toast.success(t('invoices.saved'))
       }
       await load()
     } catch (err) {
@@ -197,7 +199,7 @@ export function InvoicesPage({
     try {
       const result = await window.openfaktura.invoices.exportPdf(selectedId)
       if (!result.canceled) {
-        toast.success(`PDF gespeichert: ${result.filePath}`)
+        toast.success(t('common.pdfSaved', { path: result.filePath ?? '' }))
         triggerCelebration('burst')
       }
     } catch (err) {
@@ -206,13 +208,13 @@ export function InvoicesPage({
   }
 
   async function remove(): Promise<void> {
-    if (typeof selectedId !== 'number' || !window.confirm('Diesen Entwurf wirklich löschen?')) {
+    if (typeof selectedId !== 'number' || !window.confirm(t('invoices.confirmDelete'))) {
       return
     }
     try {
       await window.openfaktura.invoices.delete(selectedId)
       setSelectedId(null)
-      toast.success('Entwurf wurde gelöscht.')
+      toast.success(t('invoices.deleted'))
       await load()
     } catch (err) {
       setError(errorMessage(err))
@@ -223,11 +225,11 @@ export function InvoicesPage({
     <div>
       <PageHeader
         title={title}
-        subtitle="Belege stellen, Zahlungen verfolgen und als PDF mit optionaler QR-Rechnung speichern."
+        subtitle={t('invoices.subtitle')}
         actions={
           <Button onClick={startCreate}>
             <Plus className="h-4 w-4" strokeWidth={1.8} />
-            {documentType === 'credit_note' ? 'Neue Gutschrift' : 'Neue Rechnung'}
+            {documentType === 'credit_note' ? t('invoices.newCreditNote') : t('invoices.newInvoice')}
           </Button>
         }
       />
@@ -236,10 +238,10 @@ export function InvoicesPage({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Suche">
+            <Field label={t('common.search')}>
               <Input
                 value={query}
-                placeholder="Nummer, Kunde oder Auftrag"
+                placeholder={t('invoices.searchPlaceholder')}
                 onChange={(event) => {
                   const value = event.target.value
                   setQuery(value)
@@ -247,7 +249,7 @@ export function InvoicesPage({
                 }}
               />
             </Field>
-            <Field label="Status">
+            <Field label={t('common.status')}>
               <Select
                 value={status}
                 onChange={(event) => {
@@ -257,8 +259,8 @@ export function InvoicesPage({
                 }}
               >
                 {STATUS_FILTERS.map((filter) => (
-                  <option key={filter.label} value={filter.id}>
-                    {filter.label}
+                  <option key={filter.labelKey} value={filter.id}>
+                    {t(filter.labelKey)}
                   </option>
                 ))}
               </Select>
@@ -268,12 +270,12 @@ export function InvoicesPage({
             {invoices.length === 0 ? (
               <EmptyState
                 icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
-                title="Keine Belege"
-                text="Erstellen Sie eine Rechnung oder wandeln Sie einen Auftrag um."
+                title={t('invoices.emptyTitle')}
+                text={t('invoices.emptyText')}
                 action={
                   <Button onClick={startCreate}>
                     <Plus className="h-4 w-4" strokeWidth={1.8} />
-                    {documentType === 'credit_note' ? 'Neue Gutschrift' : 'Neue Rechnung'}
+                    {documentType === 'credit_note' ? t('invoices.newCreditNote') : t('invoices.newInvoice')}
                   </Button>
                 }
               />
@@ -285,10 +287,10 @@ export function InvoicesPage({
                     <span className="text-xs text-muted">{invoice.invoiceNumber}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <StatusBadge status={invoice.status} label={INVOICE_STATUS_LABELS[invoice.status]} />
+                    <StatusBadge status={invoice.status} label={t(`labels.invoiceStatus.${invoice.status}`)} />
                     <p className="text-sm text-muted">
-                      {INVOICE_DOCUMENT_TYPE_LABELS[invoice.documentType]} · {formatMoney(invoice.grandTotal, invoice.currency)} ·{' '}
-                      {formatDateDe(invoice.issueDate)}
+                      {t(`labels.invoiceType.${invoice.documentType}`)} · {formatMoney(invoice.grandTotal, invoice.currency)} ·{' '}
+                      {formatDate(invoice.issueDate, locale)}
                     </p>
                   </div>
                 </ListRow>
@@ -300,8 +302,8 @@ export function InvoicesPage({
           {selectedId === null ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" strokeWidth={1.8} />}
-              title="Kein Beleg ausgewählt"
-              text="Wählen Sie links einen Beleg oder legen Sie einen neuen an."
+              title={t('invoices.noneSelectedTitle')}
+              text={t('invoices.noneSelectedText')}
             />
           ) : (
             <form
@@ -314,21 +316,21 @@ export function InvoicesPage({
               {selected ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>
-                    {selected.invoiceNumber} · {INVOICE_DOCUMENT_TYPE_LABELS[selected.documentType]}
-                    {selected.orderNumber ? ` · Auftrag ${selected.orderNumber}` : ''}
+                    {selected.invoiceNumber} · {t(`labels.invoiceType.${selected.documentType}`)}
+                    {selected.orderNumber ? ` · ${t('invoices.relatedOrder', { number: selected.orderNumber })}` : ''}
                   </span>
-                  <StatusBadge status={selected.status} label={INVOICE_STATUS_LABELS[selected.status]} />
+                  <StatusBadge status={selected.status} label={t(`labels.invoiceStatus.${selected.status}`)} />
                 </div>
               ) : null}
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Kunde">
+                <Field label={t('common.customer')}>
                   <Select
                     required
                     disabled={locked}
                     value={form.customerId || ''}
                     onChange={(event) => onCustomerChange(Number(event.target.value))}
                   >
-                    <option value="">Kunde wählen</option>
+                    <option value="">{t('common.chooseCustomer')}</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.companyName}
@@ -336,7 +338,7 @@ export function InvoicesPage({
                     ))}
                   </Select>
                 </Field>
-                <Field label="Währung">
+                <Field label={t('common.currency')}>
                   <Select
                     disabled={locked}
                     value={form.currency}
@@ -346,7 +348,7 @@ export function InvoicesPage({
                     <option value="EUR">EUR</option>
                   </Select>
                 </Field>
-                <Field label="Rechnungsdatum">
+                <Field label={t('invoices.issueDate')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -354,7 +356,7 @@ export function InvoicesPage({
                     onChange={(event) => updateField('issueDate', event.target.value)}
                   />
                 </Field>
-                <Field label="Fälligkeitsdatum">
+                <Field label={t('invoices.dueDate')}>
                   <Input
                     type="date"
                     disabled={locked}
@@ -369,37 +371,37 @@ export function InvoicesPage({
                 address={form}
               >
                 <div>
-                  <h2 className="mb-3 text-sm font-semibold">Rechnungsadresse</h2>
+                  <h2 className="mb-3 text-sm font-semibold">{t('common.billingAddress')}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Name">
+                    <Field label={t('common.name')}>
                       <Input
                         disabled={locked}
                         value={form.billingName}
                         onChange={(event) => updateField('billingName', event.target.value)}
                       />
                     </Field>
-                    <Field label="Strasse">
+                    <Field label={t('common.street')}>
                       <Input
                         disabled={locked}
                         value={form.billingStreet}
                         onChange={(event) => updateField('billingStreet', event.target.value)}
                       />
                     </Field>
-                    <Field label="PLZ">
+                    <Field label={t('common.zip')}>
                       <Input
                         disabled={locked}
                         value={form.billingZip}
                         onChange={(event) => updateField('billingZip', event.target.value)}
                       />
                     </Field>
-                    <Field label="Ort">
+                    <Field label={t('common.city')}>
                       <Input
                         disabled={locked}
                         value={form.billingCity}
                         onChange={(event) => updateField('billingCity', event.target.value)}
                       />
                     </Field>
-                    <Field label="Land">
+                    <Field label={t('common.country')}>
                       <Input
                         disabled={locked}
                         value={form.billingCountry}
@@ -409,23 +411,23 @@ export function InvoicesPage({
                   </div>
                 </div>
                 <div>
-                  <h2 className="mb-3 text-sm font-semibold">Einsatz- / Objektadresse</h2>
+                  <h2 className="mb-3 text-sm font-semibold">{t('common.siteAddress')}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Strasse">
+                    <Field label={t('common.street')}>
                       <Input
                         disabled={locked}
                         value={form.siteStreet}
                         onChange={(event) => updateField('siteStreet', event.target.value)}
                       />
                     </Field>
-                    <Field label="PLZ">
+                    <Field label={t('common.zip')}>
                       <Input
                         disabled={locked}
                         value={form.siteZip}
                         onChange={(event) => updateField('siteZip', event.target.value)}
                       />
                     </Field>
-                    <Field label="Ort">
+                    <Field label={t('common.city')}>
                       <Input
                         disabled={locked}
                         value={form.siteCity}
@@ -433,7 +435,7 @@ export function InvoicesPage({
                       />
                     </Field>
                     <div className="md:col-span-2">
-                      <Field label="Objekt-Hinweise">
+                      <Field label={t('common.siteNotes')}>
                         <Textarea
                           disabled={locked}
                           value={form.siteNotes}
@@ -453,7 +455,12 @@ export function InvoicesPage({
                 disabled={locked}
                 onChange={(items) => updateField('items', items)}
               />
-              <Field label="Notizen">
+              <DocumentLanguageSelect
+                disabled={locked}
+                value={form.documentLanguage ?? settings.documentLanguage}
+                onChange={(value) => updateField('documentLanguage', value || settings.documentLanguage)}
+              />
+              <Field label={t('common.notes')}>
                 <Textarea
                   disabled={locked}
                   value={form.notes}
@@ -461,7 +468,7 @@ export function InvoicesPage({
                 />
               </Field>
               {selected?.status === 'open' || selected?.status === 'overdue' ? (
-                <Field label="Zahlungsdatum">
+                <Field label={t('invoices.paidDate')}>
                   <Input type="date" value={paidDate} onChange={(event) => setPaidDate(event.target.value)} />
                 </Field>
               ) : null}
@@ -469,7 +476,7 @@ export function InvoicesPage({
                 {!locked ? (
                   <Button type="submit" disabled={saving}>
                     <Save className="h-4 w-4" strokeWidth={1.8} />
-                    Speichern
+                    {t('common.save')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && selected?.status === 'draft' ? (
@@ -477,10 +484,10 @@ export function InvoicesPage({
                     type="button"
                     variant="secondary"
                     onClick={() =>
-                      void runAction(() => window.openfaktura.invoices.markOpen(selectedId), 'Beleg ist jetzt offen.')
+                      void runAction(() => window.openfaktura.invoices.markOpen(selectedId), t('invoices.markedOpen'))
                     }
                   >
-                    Als offen markieren
+                    {t('invoices.markOpen')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && (selected?.status === 'open' || selected?.status === 'overdue') ? (
@@ -490,7 +497,7 @@ export function InvoicesPage({
                     onClick={() =>
                       void runAction(
                         () => window.openfaktura.invoices.markPaid(selectedId, paidDate),
-                        'Beleg wurde als bezahlt markiert.'
+                        t('invoices.markedPaid')
                       ).then((ok) => {
                         if (ok) {
                           triggerCelebration('burst')
@@ -499,7 +506,7 @@ export function InvoicesPage({
                     }
                   >
                     <Check className="h-4 w-4" strokeWidth={1.8} />
-                    Bezahlt markieren
+                    {t('invoices.markPaid')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' &&
@@ -512,22 +519,22 @@ export function InvoicesPage({
                     onClick={() =>
                       void runAction(
                         () => window.openfaktura.invoices.createCreditNote(selectedId),
-                        'Gutschrift wurde als Entwurf erstellt.'
+                        t('invoices.creditNoteCreated')
                       )
                     }
                   >
-                    Gutschrift / Storno
+                    {t('invoices.createCreditNote')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' ? (
                   <Button type="button" variant="secondary" onClick={() => void exportPdf()}>
                     <FileDown className="h-4 w-4" strokeWidth={1.8} />
-                    PDF exportieren
+                    {t('common.exportPdf')}
                   </Button>
                 ) : null}
                 {typeof selectedId === 'number' && selected?.status === 'draft' ? (
                   <Button type="button" variant="danger" onClick={() => void remove()}>
-                    Löschen
+                    {t('common.delete')}
                   </Button>
                 ) : null}
               </div>

@@ -7,8 +7,10 @@ import {
   type UpdateState
 } from '@shared/updates'
 import { Button } from './ui'
+import { useI18n } from '../i18n/I18nProvider'
 
 export function UpdateBanner() {
+  const { t } = useI18n()
   const [state, setState] = useState<UpdateState | null>(null)
 
   useEffect(() => {
@@ -29,15 +31,13 @@ export function UpdateBanner() {
         <div className="min-w-0">
           <p className="font-medium">{updateBannerTitle(state)}</p>
           {state.status === 'downloading' ? (
-            <p className="mt-0.5 text-xs text-muted">{percent} % heruntergeladen</p>
+            <p className="mt-0.5 text-xs text-muted">{t('updates.percentDownloaded', { percent })}</p>
           ) : null}
           {state.status === 'downloaded' ? (
-            <p className="mt-0.5 text-xs text-muted">Die Installation startet erst nach Ihrer Bestätigung.</p>
+            <p className="mt-0.5 text-xs text-muted">{t('updates.downloadedHint')}</p>
           ) : null}
           {state.status === 'available' && !state.canAutoInstall ? (
-            <p className="mt-0.5 text-xs text-muted">
-              Automatische Installation braucht eine signierte Mac-App. Bitte die neue Version von der Release-Seite laden.
-            </p>
+            <p className="mt-0.5 text-xs text-muted">{t('updates.unsignedMacHint')}</p>
           ) : null}
         </div>
         {state.status === 'available' ? (

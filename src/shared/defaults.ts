@@ -77,5 +77,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   numberRanges: DEFAULT_NUMBER_RANGES,
   features: DEFAULT_FEATURES,
-  dunning: DEFAULT_DUNNING_SETTINGS
+  dunning: DEFAULT_DUNNING_SETTINGS,
+  uiLanguage: 'system',
+  documentLanguage: 'de'
 }

@@ -1,4 +1,5 @@
 import { DEFAULT_DUNNING_SETTINGS, DEFAULT_SETTINGS } from '../../shared/defaults'
+import { isUiLanguageSetting, parseAppLocale } from '../../shared/i18n/locales'
 import type { AppSettings, DunningLevelSettings, DunningSettings, FeatureToggles } from '../../shared/types'
 import type { AppDatabase } from './database'
 
@@ -36,7 +37,9 @@ function mergeSettings(raw: Partial<AppSettings> | null | undefined): AppSetting
       ...raw?.numberRanges
     },
     features: { ...DEFAULT_SETTINGS.features, ...raw?.features },
-    dunning: mergeDunning(raw?.dunning)
+    dunning: mergeDunning(raw?.dunning),
+    uiLanguage: isUiLanguageSetting(raw?.uiLanguage) ? raw.uiLanguage : DEFAULT_SETTINGS.uiLanguage,
+    documentLanguage: parseAppLocale(raw?.documentLanguage, DEFAULT_SETTINGS.documentLanguage)
   }
 }
 

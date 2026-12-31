@@ -73,6 +73,8 @@ import {
   updateRecurringTemplate
 } from './db/recurringRepo'
 import { getSettings, saveSettings } from './db/settingsRepo'
+import { applyUiLocale } from './locale'
+import { t } from '../shared/i18n'
 import {
   convertOrderToInvoice,
   convertQuoteToInvoice,
@@ -117,6 +119,7 @@ import {
   importWorkReportItemsFromOrder,
   importWorkReportItemsFromTimeEntries
 } from './workReportImport'
+import { fail } from '../shared/i18n/fail'
 
 function resolveSaveDefaultPath(defaultPath: string): string {
   return isAbsolute(defaultPath) ? defaultPath : join(app.getPath('documents'), defaultPath)
@@ -134,12 +137,12 @@ async function savePdf(
     ? await dialog.showSaveDialog(window, {
         title,
         defaultPath: resolvedDefaultPath,
-        filters: [{ name: 'PDF', extensions: ['pdf'] }]
+        filters: [{ name: t('dialogs.pdf'), extensions: ['pdf'] }]
       })
     : await dialog.showSaveDialog({
         title,
         defaultPath: resolvedDefaultPath,
-        filters: [{ name: 'PDF', extensions: ['pdf'] }]
+        filters: [{ name: t('dialogs.pdf'), extensions: ['pdf'] }]
       })
 
   if (result.canceled || !result.filePath) {
@@ -161,12 +164,12 @@ async function saveTextFile(
     ? await dialog.showSaveDialog(window, {
         title,
         defaultPath: resolvedDefaultPath,
-        filters: [{ name: 'CSV', extensions: ['csv'] }]
+        filters: [{ name: t('dialogs.csv'), extensions: ['csv'] }]
       })
     : await dialog.showSaveDialog({
         title,
         defaultPath: resolvedDefaultPath,
-        filters: [{ name: 'CSV', extensions: ['csv'] }]
+        filters: [{ name: t('dialogs.csv'), extensions: ['csv'] }]
       })
 
   if (result.canceled || !result.filePath) {
@@ -184,7 +187,12 @@ export function registerIpcHandlers(
 ): void {
   const receiptsDir = join(userDataPath, 'receipts')
   ipcMain.handle(IpcChannels.settingsGet, () => getSettings(db))
-  ipcMain.handle(IpcChannels.settingsUpdate, (_event, settings: AppSettings) => saveSettings(db, settings))
+  ipcMain.handle(IpcChannels.settingsUpdate, (_event, settings: AppSettings) => {
+    const saved = saveSettings(db, settings)
+    applyUiLocale(saved)
+    return saved
+  })
+  ipcMain.handle(IpcChannels.localeGetSystem, () => app.getLocale())
 
   ipcMain.handle(IpcChannels.customersList, (_event, query?: string) => listCustomers(db, query ?? ''))
   ipcMain.handle(IpcChannels.customersGet, (_event, id: number) => getCustomer(db, id) ?? null)
@@ -247,10 +255,10 @@ export function registerIpcHandlers(
   ipcMain.handle(IpcChannels.invoicesExportPdf, async (_event, id: number) => {
     const invoice = getInvoice(db, id)
     if (!invoice) {
-      throw new Error('Rechnung wurde nicht gefunden.')
+      fail('errors.invoiceNotFound')
     }
     const pdf = await generateInvoicePdf(invoice, getSettings(db))
-    return savePdf(getWindow, 'Rechnung als PDF speichern', defaultInvoicePdfName(invoice), pdf)
+    return savePdf(getWindow, t('dialogs.saveInvoicePdf'), defaultInvoicePdfName(invoice), pdf)
   })
 
   ipcMain.handle(IpcChannels.quotesList, (_event, query?: QuoteListQuery) => listQuotes(db, query ?? {}))
@@ -268,10 +276,10 @@ export function registerIpcHandlers(
   ipcMain.handle(IpcChannels.quotesExportPdf, async (_event, id: number) => {
     const quote = getQuote(db, id)
     if (!quote) {
-      throw new Error('Angebot wurde nicht gefunden.')
+      fail('errors.quoteNotFound')
     }
     const pdf = await generateQuotePdf(quote, getSettings(db))
-    return savePdf(getWindow, 'Angebot als PDF speichern', defaultQuotePdfName(quote), pdf)
+    return savePdf(getWindow, t('dialogs.saveQuotePdf'), defaultQuotePdfName(quote), pdf)
   })
 
   ipcMain.handle(IpcChannels.recurringList, (_event, query?: RecurringTemplateListQuery) =>
@@ -304,14 +312,14 @@ export function registerIpcHandlers(
   ipcMain.handle(IpcChannels.dunningExportPdf, async (_event, noticeId: number) => {
     const notice = getDunningNotice(db, noticeId)
     if (!notice) {
-      throw new Error('Mahnung wurde nicht gefunden.')
+      fail('errors.dunningNotFound')
     }
     const invoice = getInvoice(db, notice.invoiceId)
     if (!invoice) {
-      throw new Error('Rechnung wurde nicht gefunden.')
+      fail('errors.invoiceNotFound')
     }
     const pdf = await generateDunningPdf(notice, invoice, getSettings(db))
-    return savePdf(getWindow, 'Mahnung als PDF speichern', defaultDunningPdfName(notice, invoice), pdf)
+    return savePdf(getWindow, t('dialogs.saveDunningPdf'), defaultDunningPdfName(notice, invoice), pdf)
   })
 
   ipcMain.handle(IpcChannels.timeEntriesList, (_event, query?: TimeEntryListQuery) =>
@@ -351,10 +359,10 @@ export function registerIpcHandlers(
   ipcMain.handle(IpcChannels.workReportsExportPdf, async (_event, id: number) => {
     const report = getWorkReport(db, id)
     if (!report) {
-      throw new Error('Arbeitsrapport wurde nicht gefunden.')
+      fail('errors.workReportNotFound')
     }
     const pdf = await generateWorkReportPdf(report, getSettings(db))
-    return savePdf(getWindow, 'Arbeitsrapport als PDF speichern', defaultWorkReportPdfName(report), pdf)
+    return savePdf(getWindow, t('dialogs.saveWorkReportPdf'), defaultWorkReportPdfName(report), pdf)
   })
 
   ipcMain.handle(IpcChannels.expensesList, (_event, query?: ExpenseListQuery) => listExpenses(db, query ?? {}))
@@ -377,14 +385,14 @@ export function registerIpcHandlers(
     const window = getWindow()
     const result = window
       ? await dialog.showOpenDialog(window, {
-          title: 'Beleg auswählen',
+          title: t('dialogs.pickReceipt'),
           properties: ['openFile'],
-          filters: [{ name: 'Belege', extensions: ['pdf', 'png', 'jpg', 'jpeg'] }]
+          filters: [{ name: t('dialogs.receipts'), extensions: ['pdf', 'png', 'jpg', 'jpeg'] }]
         })
       : await dialog.showOpenDialog({
-          title: 'Beleg auswählen',
+          title: t('dialogs.pickReceipt'),
           properties: ['openFile'],
-          filters: [{ name: 'Belege', extensions: ['pdf', 'png', 'jpg', 'jpeg'] }]
+          filters: [{ name: t('dialogs.receipts'), extensions: ['pdf', 'png', 'jpg', 'jpeg'] }]
         })
     if (result.canceled || result.filePaths.length === 0) {
       return null
@@ -397,7 +405,7 @@ export function registerIpcHandlers(
   ipcMain.handle(IpcChannels.expensesOpenReceipt, async (_event, id: number) => {
     const expense = getExpense(db, id)
     if (!expense) {
-      throw new Error('Ausgabe wurde nicht gefunden.')
+      fail('errors.expenseNotFound')
     }
     const receiptPath = resolveExpenseReceiptPath(expense, receiptsDir)
     const error = await shell.openPath(receiptPath)
@@ -410,7 +418,7 @@ export function registerIpcHandlers(
     const csv = exportExpensesCsv(db, query ?? {})
     return saveTextFile(
       getWindow,
-      'Ausgaben als CSV speichern',
+      t('dialogs.saveExpensesCsv'),
       `ausgaben-${new Date().toISOString().slice(0, 10)}.csv`,
       csv
     )
@@ -423,7 +431,7 @@ export function registerIpcHandlers(
     const csv = exportRevenueCsv(db, query)
     return saveTextFile(
       getWindow,
-      'Einnahmen-Übersicht als CSV speichern',
+      t('dialogs.saveRevenueCsv'),
       `einnahmen-${new Date().toISOString().slice(0, 10)}.csv`,
       csv
     )
@@ -435,14 +443,14 @@ export function registerIpcHandlers(
     const window = getWindow()
     const result = window
       ? await dialog.showSaveDialog(window, {
-          title: 'OpenFaktura Backup exportieren',
+          title: t('dialogs.exportBackup'),
           defaultPath: resolveSaveDefaultPath(`openfaktura-backup-${new Date().toISOString().slice(0, 10)}.json`),
-          filters: [{ name: 'JSON', extensions: ['json'] }]
+          filters: [{ name: t('dialogs.json'), extensions: ['json'] }]
         })
       : await dialog.showSaveDialog({
-          title: 'OpenFaktura Backup exportieren',
+          title: t('dialogs.exportBackup'),
           defaultPath: resolveSaveDefaultPath(`openfaktura-backup-${new Date().toISOString().slice(0, 10)}.json`),
-          filters: [{ name: 'JSON', extensions: ['json'] }]
+          filters: [{ name: t('dialogs.json'), extensions: ['json'] }]
         })
 
     if (result.canceled || !result.filePath) {
@@ -456,20 +464,21 @@ export function registerIpcHandlers(
     const window = getWindow()
     const result = window
       ? await dialog.showOpenDialog(window, {
-          title: 'OpenFaktura Backup wiederherstellen',
+          title: t('dialogs.importBackup'),
           properties: ['openFile'],
-          filters: [{ name: 'JSON', extensions: ['json'] }]
+          filters: [{ name: t('dialogs.json'), extensions: ['json'] }]
         })
       : await dialog.showOpenDialog({
-          title: 'OpenFaktura Backup wiederherstellen',
+          title: t('dialogs.importBackup'),
           properties: ['openFile'],
-          filters: [{ name: 'JSON', extensions: ['json'] }]
+          filters: [{ name: t('dialogs.json'), extensions: ['json'] }]
         })
 
     if (result.canceled || result.filePaths.length === 0) {
       return { canceled: true }
     }
     restoreBackupFromFile(db, result.filePaths[0])
+    applyUiLocale(getSettings(db))
     return { canceled: false, filePath: result.filePaths[0] }
   })
 }

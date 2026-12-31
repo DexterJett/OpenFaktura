@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { CurrencyCode } from '../types'
 
 export function roundHalfUp(value: number, decimals = 2): number {
@@ -42,7 +43,7 @@ export function parseMoneyInput(raw: string): number {
   }
   const parsed = Number(normalized)
   if (!Number.isFinite(parsed)) {
-    throw new Error('Ungültiger Betrag')
+    throw new Error(t('errors.invalidAmount'))
   }
   return parsed
 }

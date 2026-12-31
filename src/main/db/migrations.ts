@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../shared/defaults'
 import type { AppDatabase } from './database'
 
-export const CURRENT_SCHEMA_VERSION = 4
+export const CURRENT_SCHEMA_VERSION = 5
 
 interface Migration {
   version: number
@@ -382,6 +382,18 @@ const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_work_report_items_report ON work_report_items (work_report_id);
         CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses (expense_date);
         CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
+      `)
+    }
+  },
+  {
+    version: 5,
+    name: 'document_languages',
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE customers ADD COLUMN document_language TEXT NOT NULL DEFAULT '';
+        ALTER TABLE invoices ADD COLUMN document_language TEXT NOT NULL DEFAULT 'de';
+        ALTER TABLE quotes ADD COLUMN document_language TEXT NOT NULL DEFAULT 'de';
+        ALTER TABLE work_reports ADD COLUMN document_language TEXT NOT NULL DEFAULT 'de';
       `)
     }
   }

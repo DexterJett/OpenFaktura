@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import initSqlJs, { type SqlJsStatic } from 'sql.js'
+import { fail } from '../../shared/i18n/fail'
 
 let sqlModule: Promise<SqlJsStatic> | null = null
 
@@ -34,7 +35,7 @@ export function resolveSqlJsDistDir(): string {
     return fromModule
   }
 
-  throw new Error('sql.js WASM-Datei wurde nicht gefunden.')
+  fail('errors.sqlWasmMissing')
 }
 
 export function loadSqlJs(): Promise<SqlJsStatic> {

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import type { BackupPayload } from '../shared/types'
 import type { AppDatabase } from './db/database'
 import { applyMigrations, CURRENT_SCHEMA_VERSION } from './db/migrations'
+import { fail } from '../shared/i18n/fail'
 
 const TABLE_NAMES = [
   'settings',
@@ -81,7 +82,7 @@ export function exportBackupToFile(db: AppDatabase, filePath: string, appVersion
 export function parseBackupPayload(raw: string): BackupPayload {
   const parsed = JSON.parse(raw) as Partial<BackupPayload>
   if (parsed.format !== 'openfaktura-backup' || parsed.version !== 1 || !parsed.tables) {
-    throw new Error('Die Datei ist kein gültiges OpenFaktura-Backup.')
+    fail('errors.backupInvalid')
   }
   for (const table of TABLE_NAMES) {
     if (OPTIONAL_TABLES.includes(table as (typeof OPTIONAL_TABLES)[number])) {
@@ -90,7 +91,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
       }
     }
     if (!Array.isArray(parsed.tables[table])) {
-      throw new Error(`Im Backup fehlt die Tabelle ${table}.`)
+      fail('errors.backupMissingTable', { table })
     }
   }
   return parsed as BackupPayload
