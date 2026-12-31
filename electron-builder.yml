@@ -78,5 +78,3 @@ mac:
   artifactName: OpenFaktura-${version}-${arch}.${ext}
 dmg:
   artifactName: OpenFaktura-${version}-${arch}.${ext}
-zip:
-  artifactName: OpenFaktura-${version}-${arch}.${ext}
