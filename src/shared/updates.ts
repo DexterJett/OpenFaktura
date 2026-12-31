@@ -15,16 +15,26 @@ export interface UpdateState {
   progressPercent: number | null
   message: string | null
   packaged: boolean
+  canAutoInstall: boolean
+  releasesUrl: string
 }
 
-export function createInitialUpdateState(currentVersion: string, packaged: boolean): UpdateState {
+export const GITHUB_RELEASES_URL = 'https://github.com/DexterJett/OpenFaktura/releases/latest'
+
+export function createInitialUpdateState(
+  currentVersion: string,
+  packaged: boolean,
+  canAutoInstall = packaged
+): UpdateState {
   return {
     status: packaged ? 'idle' : 'unsupported',
     currentVersion,
     availableVersion: null,
     progressPercent: null,
-    message: packaged ? null : 'Updates sind nur in der installierten Windows-App verfügbar.',
-    packaged
+    message: packaged ? null : 'Updates sind nur in der installierten Desktop-App verfügbar.',
+    packaged,
+    canAutoInstall: packaged && canAutoInstall,
+    releasesUrl: GITHUB_RELEASES_URL
   }
 }
 
@@ -48,14 +58,27 @@ export function updateBannerTitle(state: UpdateState): string {
   return 'Update verfügbar'
 }
 
+export function updatePrimaryActionLabel(state: UpdateState): string {
+  if (!state.canAutoInstall) {
+    return 'Download-Seite öffnen'
+  }
+  if (state.status === 'downloaded') {
+    return 'Neu starten & installieren'
+  }
+  return 'Jetzt aktualisieren'
+}
+
 export function manualUpdateFeedback(state: UpdateState): string {
   if (!state.packaged) {
-    return 'Updates sind nur in der installierten Windows-App verfügbar.'
+    return 'Updates sind nur in der installierten Desktop-App verfügbar.'
   }
   if (state.status === 'not-available') {
     return `OpenFaktura ist aktuell (Version ${state.currentVersion}).`
   }
   if (state.status === 'available' && state.availableVersion) {
+    if (!state.canAutoInstall) {
+      return `Version ${state.availableVersion} ist verfügbar. Auf diesem Mac bitte die neue Version von der Release-Seite laden, weil die App noch nicht signiert ist.`
+    }
     return `Version ${state.availableVersion} ist verfügbar.`
   }
   if (state.status === 'downloading') {
