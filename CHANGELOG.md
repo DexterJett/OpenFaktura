@@ -2,6 +2,12 @@
 
 Alle wesentlichen Änderungen an OpenFaktura stehen in dieser Datei.
 
+## 0.3.0 – 2027-01-01
+
+- Import-Ordner für Rechnungsentwürfe aus JSON- und CSV-Dateien, ohne automatischen Versand oder Freigabe
+- Neuer Bereich Einstellungen → Import mit Schalter, Ordner öffnen, Beispieldateien und den letzten Importen
+- Laienfreundliche Download-Knöpfe im README für Windows, Mac mit Apple-Chip und Mac mit Intel-Prozessor
+
 ## 0.2.0 – 2026-12-31
 
 - macOS-Version mit DMG und ZIP für Apple Silicon und Intel, inklusive Release-Workflow und Mac-Anpassungen
