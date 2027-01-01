@@ -39,7 +39,7 @@ describe('orders CRUD and conversion', () => {
     const customer = seedCustomer(db)
     const created = createOrder(db, orderInput(customer.id))
 
-    expect(created.orderNumber).toBe('AU-2026-0001')
+    expect(created.orderNumber).toBe(`AU-${new Date().getFullYear()}-0001`)
     expect(created.siteCity).toBe('Schaan')
     expect(created.items).toHaveLength(1)
     expect(getSettings(db).numberRanges.orders.nextNumber).toBe(2)
