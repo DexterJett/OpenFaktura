@@ -36,4 +36,13 @@ const result = spawnSync('npx', args, {
   shell: process.platform === 'win32'
 })
 
-process.exit(result.status ?? 1)
+if ((result.status ?? 1) !== 0) {
+  process.exit(result.status ?? 1)
+}
+
+const rename = spawnSync(process.execPath, ['scripts/stabilize-mac-artifacts.mjs', 'release'], {
+  stdio: 'inherit',
+  env: process.env
+})
+
+process.exit(rename.status ?? 1)

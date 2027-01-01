@@ -45,13 +45,17 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder --win nsis --publish never
 
+      - name: Verify stable Windows artifact names
+        shell: bash
+        run: node scripts/verify-windows-artifacts.mjs release
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: OpenFaktura-Windows-Installer
           path: |
-            release/OpenFaktura-Setup-*.exe
-            release/OpenFaktura-Setup-*.exe.blockmap
+            release/OpenFaktura-Setup.exe
+            release/OpenFaktura-Setup.exe.blockmap
             release/latest.yml
           if-no-files-found: error
 
@@ -109,9 +113,14 @@ jobs:
         with:
           name: OpenFaktura-macOS-Installer
           path: |
-            release/*.dmg
-            release/*.zip
-            release/*.blockmap
+            release/OpenFaktura-Mac-Apple-Chip.dmg
+            release/OpenFaktura-Mac-Apple-Chip.dmg.blockmap
+            release/OpenFaktura-Mac-Intel.dmg
+            release/OpenFaktura-Mac-Intel.dmg.blockmap
+            release/OpenFaktura-arm64.zip
+            release/OpenFaktura-arm64.zip.blockmap
+            release/OpenFaktura-x64.zip
+            release/OpenFaktura-x64.zip.blockmap
             release/latest-mac.yml
           if-no-files-found: error
 
@@ -120,6 +129,9 @@ jobs:
     needs: [windows-installer, macos-installer]
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Download Windows artifacts
         uses: actions/download-artifact@v4
         with:
@@ -139,6 +151,14 @@ jobs:
           echo "macOS:"
           ls -la dist-macos
 
+      - name: Verify updater metadata
+        run: |
+          node scripts/verify-windows-artifacts.mjs dist-windows
+          node scripts/stabilize-mac-artifacts.mjs dist-macos
+
+      - name: Build release notes
+        run: node scripts/build-release-notes.mjs --tag "${GITHUB_REF_NAME}" --out release-notes.md
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -146,6 +166,7 @@ jobs:
             dist-windows/*
             dist-macos/*
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: false
           draft: false
           prerelease: false

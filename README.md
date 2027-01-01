@@ -6,38 +6,56 @@ Die Oberfläche und die Belege sind mehrsprachig: Deutsch, Englisch, Französisc
 
 **English summary:** OpenFaktura is a local-first, open-source desktop invoicing app (Electron, React, TypeScript, SQLite) for sole proprietorships. The MVP now covers quotes, orders, invoices, recurring invoices, dunning, PDF/QR bills, time tracking, work reports, expenses, and a simple revenue overview. The interface and documents are available in German, English, French, Italian, Polish, and Portuguese.
 
-## Download & Installation
+## Herunterladen
 
-Die fertigen Installationsdateien stehen auf der GitHub-Releases-Seite:
-[https://github.com/DexterJett/OpenFaktura/releases/latest](https://github.com/DexterJett/OpenFaktura/releases/latest)
+Klicke auf den Knopf für deinen Computer. Der Download startet sofort. Du brauchst nur diese eine Datei.
 
-### Windows
+<p>
+  <a href="https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Setup.exe">
+    <img alt="Für Windows herunterladen" src="https://img.shields.io/badge/F%C3%BCr_Windows_herunterladen-0B6A3C?style=for-the-badge&amp;logo=windows&amp;logoColor=white">
+  </a>
+  <a href="https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Mac-Apple-Chip.dmg">
+    <img alt="Für Mac mit Apple-Chip (M1 und neuer)" src="https://img.shields.io/badge/F%C3%BCr_Mac_mit_Apple--Chip_(M1_und_neuer)-0B6A3C?style=for-the-badge&amp;logo=apple&amp;logoColor=white">
+  </a>
+  <a href="https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Mac-Intel.dmg">
+    <img alt="Für Mac mit Intel-Prozessor" src="https://img.shields.io/badge/F%C3%BCr_Mac_mit_Intel--Prozessor-0B6A3C?style=for-the-badge&amp;logo=apple&amp;logoColor=white">
+  </a>
+</p>
 
-1. Die Datei `OpenFaktura-Setup-x.y.z.exe` herunterladen.
-2. Die Setup-Datei doppelklicken und dem Installationsassistenten folgen. Desktop- und Startmenü-Verknüpfungen werden angelegt; das Installationsverzeichnis lässt sich wählen.
-3. OpenFaktura über das Desktop- oder Startmenü-Symbol starten.
+- [Für Windows herunterladen](https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Setup.exe)
+- [Für Mac mit Apple-Chip (M1 und neuer)](https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Mac-Apple-Chip.dmg)
+- [Für Mac mit Intel-Prozessor](https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Mac-Intel.dmg)
 
-Der Installer ist noch nicht code-signiert. Windows SmartScreen kann deshalb **„Der Computer wurde durch Windows geschützt“** anzeigen. In diesem Fall auf **„Weitere Informationen“** und danach auf **„Trotzdem ausführen“** klicken.
+**English:** [Download for Windows](https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Setup.exe) · [Download for Mac with Apple chip (M1 and newer)](https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Mac-Apple-Chip.dmg) · [Download for Mac with Intel processor](https://github.com/DexterJett/OpenFaktura/releases/latest/download/OpenFaktura-Mac-Intel.dmg)
 
-Die Fachdaten liegen lokal im Windows-Benutzerprofil unter `%APPDATA%\OpenFaktura\`: die Datenbank `openfaktura.db` und der Ordner `receipts` für Ausgabenbelege. Eine Deinstallation löscht diese Daten nicht.
+### Welchen Mac habe ich?
 
-### macOS
+1. Oben links auf das Apfel-Menü klicken.
+2. Auf **Über diesen Mac** klicken.
+3. Steht dort **Chip** und danach zum Beispiel Apple M1, M2, M3 oder M4, nimm **Für Mac mit Apple-Chip**.
+4. Steht dort **Prozessor** und danach Intel, nimm **Für Mac mit Intel-Prozessor**.
 
-1. Die passende DMG-Datei herunterladen:
-   - Apple Silicon (M1, M2, M3, M4 und neuer): `OpenFaktura-x.y.z-arm64.dmg`
-   - Intel-Mac: `OpenFaktura-x.y.z-x64.dmg`
-2. Die DMG öffnen und `OpenFaktura.app` in den Ordner **Programme** ziehen.
-3. OpenFaktura aus dem Programme-Ordner oder über Spotlight starten.
+### Windows installieren
 
-Die ZIP-Dateien `OpenFaktura-x.y.z-arm64.zip` und `OpenFaktura-x.y.z-x64.zip` sowie `latest-mac.yml` braucht die App für Updates. Zum Installieren reicht die DMG.
+1. Die heruntergeladene Datei **OpenFaktura-Setup.exe** öffnen (Doppelklick).
+2. Falls Windows **„Der Computer wurde durch Windows geschützt“** zeigt: auf **Weitere Informationen** klicken, danach auf **Trotzdem ausführen**.
+3. Den Schritten auf dem Bildschirm folgen.
+4. OpenFaktura über das Symbol auf dem Desktop oder im Startmenü öffnen.
 
-Solange die Mac-App nicht mit einem Apple-Developer-ID-Zertifikat signiert und notarisiert ist, blockiert macOS den ersten Start. Dann die App im Finder mit Rechtsklick → **Öffnen** starten und den Hinweis bestätigen. Alternativ nach dem ersten Startversuch **Systemeinstellungen → Datenschutz & Sicherheit** öffnen und bei OpenFaktura auf **Trotzdem öffnen** klicken.
+### Mac installieren
 
-Die Fachdaten liegen unter `~/Library/Application Support/OpenFaktura/`: die Datenbank `openfaktura.db` und der Ordner `receipts` für Ausgabenbelege.
+1. Die heruntergeladene Datei öffnen (Doppelklick).
+2. **OpenFaktura** in den Ordner **Programme** ziehen.
+3. OpenFaktura aus dem Ordner **Programme** öffnen.
+4. Falls der Mac die App beim ersten Start blockiert: **Systemeinstellungen → Datenschutz & Sicherheit** öffnen und bei OpenFaktura auf **Trotzdem öffnen** klicken. Danach OpenFaktura noch einmal öffnen.
 
-### Updates in der App
+### Updates
 
-Nur die Erstinstallation läuft über Setup-Datei bzw. DMG. Spätere Updates kommen direkt in der App: OpenFaktura sucht beim Start im Hintergrund nach einer neueren Version und zeigt dann den Hinweis **„Version X.Y.Z verfügbar“**. Unter Windows wird das Update mit **„Jetzt aktualisieren“** geladen und mit **„Neu starten & installieren“** übernommen. Auf einem signierten Mac gilt derselbe Ablauf. Ist die Mac-App unsigniert, öffnet **„Download-Seite öffnen“** die Release-Seite, weil macOS automatische Updates nur bei signierten Apps zulässt. Unter **Einstellungen → Über / Updates** lässt sich die Prüfung auch manuell starten. Ohne Zustimmung wird nichts installiert.
+Nach der Installation musst du Updates nicht selbst suchen. OpenFaktura bietet neue Versionen in der App an. Du entscheidest, ob du aktualisieren möchtest.
+
+**English installation, in short:** Windows: open `OpenFaktura-Setup.exe`. If Windows protects the PC, click **More info**, then **Run anyway**. Mac: open the downloaded file, drag OpenFaktura into **Applications**, then open it. If macOS blocks the first start, go to **System Settings → Privacy & Security** and click **Open Anyway**. After that, updates are offered inside the app.
+
+Die anderen Dateien auf der Release-Seite brauchst du zum Installieren nicht. Sie sind für automatische Updates.
 
 ## Voraussetzungen für die Entwicklung
 
@@ -68,13 +86,13 @@ npm run dist:win
 npm run dist:mac
 ```
 
-`npm run dist:win` erzeugt einen NSIS-Installer im Ordner `release`. `npm run dist:mac` erzeugt unter macOS die DMG- und ZIP-Dateien für Apple Silicon und Intel. Ohne die Signatur-Secrets baut `dist:mac` unsigniert.
+`npm run dist:win` erzeugt den Windows-Installer `OpenFaktura-Setup.exe` im Ordner `release`. `npm run dist:mac` erzeugt unter macOS `OpenFaktura-Mac-Apple-Chip.dmg`, `OpenFaktura-Mac-Intel.dmg` sowie die ZIP-Dateien für Updates. Ohne die Signatur-Secrets baut `dist:mac` unsigniert.
 
 ## Release erzeugen
 
 1. Die Versionsnummer in `package.json` bei Bedarf anheben.
-2. Einen Tag `vX.Y.Z` setzen und pushen, zum Beispiel `v0.1.0`. Die CI übernimmt die Tag-Version in die Dateinamen `OpenFaktura-Setup-X.Y.Z.exe` sowie `OpenFaktura-X.Y.Z-arm64.dmg` und `OpenFaktura-X.Y.Z-x64.dmg`.
-3. Der Release-Workflow baut Windows und macOS parallel. Ein gemeinsamer Publish-Schritt lädt danach alle Dateien in dasselbe GitHub Release: Windows-Installer, `.blockmap` und `latest.yml` sowie Mac-DMG, Mac-ZIP, deren Blockmaps und `latest-mac.yml`. Diese Dateien braucht die App für In-App-Updates.
+2. Einen Tag `vX.Y.Z` setzen und pushen, zum Beispiel `v0.1.0`. Die CI übernimmt die Tag-Version in die App. Die Download-Dateinamen bleiben gleich: `OpenFaktura-Setup.exe`, `OpenFaktura-Mac-Apple-Chip.dmg` und `OpenFaktura-Mac-Intel.dmg`.
+3. Der Release-Workflow baut Windows und macOS parallel. Ein gemeinsamer Publish-Schritt lädt danach alle Dateien in dasselbe GitHub Release: Windows-Installer, `.blockmap` und `latest.yml` sowie Mac-DMG, Mac-ZIP, deren Blockmaps und `latest-mac.yml`. Die ZIP-Namen behalten `arm64` bzw. `x64`, damit der Mac-Updater die passende Architektur findet. Die Release-Notes beginnen mit dem Block **Welche Datei brauche ich?**, danach folgt der CHANGELOG-Abschnitt.
 
 Ein manueller Lauf über **Actions → Release → Run workflow** ohne Tag legt die Windows- und Mac-Dateien nur als Workflow-Artefakt ab. Pull Requests gegen `main` bauen dieselben Artefakte ebenfalls, ohne ein Release zu erzeugen.
 
