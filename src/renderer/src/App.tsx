@@ -18,6 +18,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { TimeTrackingPage } from './pages/TimeTrackingPage'
 import { WorkReportsPage } from './pages/WorkReportsPage'
 import { ExpensesPage } from './pages/ExpensesPage'
+import { InvoiceImportListener } from './components/InvoiceImportListener'
 
 export default function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null)
@@ -65,7 +66,9 @@ function AppRoutes({
   }
 
   return (
-    <Routes>
+    <>
+      <InvoiceImportListener />
+      <Routes>
       <Route element={<AppShell settings={settings} />}>
         <Route index element={<DashboardPage settings={settings} />} />
         <Route path="kunden" element={<CustomersPage />} />
@@ -143,5 +146,6 @@ function AppRoutes({
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   )
 }

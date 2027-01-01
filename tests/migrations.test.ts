@@ -32,13 +32,14 @@ describe('database migrations', () => {
         'expenses'
       ])
     )
-    expect(db.schemaVersion()).toBe(5)
+    expect(db.schemaVersion()).toBe(6)
     expect(listAppliedMigrations(db)).toEqual([
       { version: 1, name: 'initial_schema' },
       { version: 2, name: 'orders_and_invoices' },
       { version: 3, name: 'quotes_recurring_dunning' },
       { version: 4, name: 'time_tracking_work_reports_expenses' },
-      { version: 5, name: 'document_languages' }
+      { version: 5, name: 'document_languages' },
+      { version: 6, name: 'invoice_external_id' }
     ])
 
     const settings = getSettings(db)
@@ -55,7 +56,7 @@ describe('database migrations', () => {
     const db = await createTestDb()
     const { applyMigrations } = await import('../src/main/db/migrations')
     applyMigrations(db)
-    expect(listAppliedMigrations(db)).toHaveLength(5)
+    expect(listAppliedMigrations(db)).toHaveLength(6)
     db.close()
   })
 
@@ -109,7 +110,7 @@ describe('database migrations', () => {
     `)
     applyMigrations(db)
 
-    expect(db.schemaVersion()).toBe(5)
+    expect(db.schemaVersion()).toBe(6)
     expect(getCustomer(db, customer.id)?.companyName).toBe(sampleCustomer.companyName)
     expect(getCustomer(db, customer.id)?.documentLanguage).toBe('')
     expect(getInvoice(db, invoice.id)?.notes).toBe('Bestehende Notiz')

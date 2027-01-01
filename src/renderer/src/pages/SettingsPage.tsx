@@ -19,6 +19,7 @@ import {
 } from '@shared/types'
 import { DatabaseBackup, Save } from 'lucide-react'
 import { AboutUpdatesCard } from '../components/AboutUpdatesCard'
+import { ImportSettingsCard } from '../components/ImportSettingsCard'
 import { Banner, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
 import { errorMessage } from '../lib/errors'
 import { useEffectsPreference } from '../hooks/useEffectsPreference'
@@ -35,6 +36,7 @@ const TABS = [
   { id: 'dunning', labelKey: 'settings.tabs.dunning' },
   { id: 'language', labelKey: 'settings.tabs.language' },
   { id: 'appearance', labelKey: 'settings.tabs.appearance' },
+  { id: 'import', labelKey: 'settings.tabs.import' },
   { id: 'backup', labelKey: 'settings.tabs.backup' },
   { id: 'about', labelKey: 'settings.tabs.about' }
 ] as const
@@ -134,7 +136,7 @@ export function SettingsPage({
         title={t('settings.title')}
         subtitle={t('settings.subtitle')}
         actions={
-          tab !== 'backup' && tab !== 'appearance' && tab !== 'about' && tab !== 'language' ? (
+          tab !== 'backup' && tab !== 'appearance' && tab !== 'about' && tab !== 'language' && tab !== 'import' ? (
             <Button onClick={() => void save()}>
               <Save className="h-4 w-4" strokeWidth={1.8} />
               {t('common.save')}
@@ -605,6 +607,8 @@ export function SettingsPage({
           </label>
         </Card>
       ) : null}
+
+      {tab === 'import' ? <ImportSettingsCard /> : null}
 
       {tab === 'backup' ? (
         <Card className="space-y-4">

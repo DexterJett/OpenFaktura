@@ -74,7 +74,7 @@ npm run dev
 
 Dieselben Befehle funktionieren unter macOS in der Terminal-App (`git clone`, `cd OpenFaktura`, `npm install`, `npm run dev`).
 
-Die App öffnet ein Desktop-Fenster. Die Datenbank liegt im Benutzerprofil unter dem Electron-Pfad `userData` als `openfaktura.db`. Belege zu Ausgaben liegen im Unterordner `receipts`.
+Die App öffnet ein Desktop-Fenster. Die Datenbank liegt im Benutzerprofil unter dem Electron-Pfad `userData` als `openfaktura.db`. Belege zu Ausgaben liegen im Unterordner `receipts`. Rechnungsentwürfe aus JSON- oder CSV-Dateien können über den Unterordner `import` angelegt werden; Details stehen in [docs/IMPORT.md](docs/IMPORT.md).
 
 ## Nützliche Befehle
 
@@ -114,7 +114,8 @@ Für signierte und notarisierte Mac-Builds müssen im Repository diese Secrets h
 - Arbeitsrapporte und Lieferscheine mit PDF und Unterschriftszeilen
 - Ausgaben und Belege mit Suche, Filtern, Beleganhang und CSV-Export
 - Einfache Einnahmen-Übersicht mit Zeitraum, Kennzahlen, Monatsbalken, MWST-Saldo und CSV-Export
-- Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module, Sprache und Backup
+- Einstellungen für Firma, Bank, MWST, Nummernkreise, Mahnstufen, Module, Sprache, Import und Backup
+- Import-Ordner für Rechnungsentwürfe aus JSON oder CSV, ohne automatischen Versand
 - App-Sprache und Dokumentsprache, inklusive Kunden- und Belegüberschreibung
 - Helle und dunkle Darstellung, Status-Badges, Toasts sowie optionale Effekte und Animationen
 - Einklappbare Adresse in den Belegeditoren, damit Leistungen, Stunden und Totale ohne Scrollen sichtbar bleiben

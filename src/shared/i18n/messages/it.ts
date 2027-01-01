@@ -207,6 +207,17 @@ export const it: Messages = {
       piece: 'pz'
     }
   },
+  import: {
+    servicePeriodLabel: "Periodo di prestazione",
+    historyCreatedOne: "Creata 1 bozza di fattura da {{file}}.",
+    historyCreatedMany: "Create {{count}} bozze di fattura da {{file}}.",
+    historySkipped: "{{count}} fattura/e da {{file}} esistevano già e non sono state create di nuovo.",
+    toastCreatedOne: "1 bozza di fattura importata",
+    toastCreatedMany: "{{count}} bozze di fattura importate",
+    toastSkipped: "{{count}} fattura/e esistevano già.",
+    toastError: "Importazione di {{file}} non riuscita: {{message}}",
+    toastOpenInvoices: "Vai alle fatture"
+  },
   dashboard: {
     title: 'Panoramica',
     subtitle: 'Stato attuale di clienti, ordini, fatture aperte e scadute e fatturato incassato.',
@@ -526,7 +537,7 @@ export const it: Messages = {
   settings: {
     title: 'Impostazioni',
     subtitle:
-      'Dati aziendali, conto bancario, IVA, serie numeriche, moduli, lingua, aspetto, backup e aggiornamenti.',
+      'Dati aziendali, conto bancario, IVA, serie numeriche, moduli, lingua, aspetto, importazione, backup e aggiornamenti.',
     saved: 'Le impostazioni sono state salvate.',
     tabs: {
       company: 'Azienda e logo',
@@ -537,6 +548,7 @@ export const it: Messages = {
       dunning: 'Solleciti',
       language: 'Lingua',
       appearance: 'Aspetto',
+      import: 'Importazione',
       backup: 'Backup',
       about: 'Informazioni / Aggiornamenti'
     },
@@ -590,7 +602,24 @@ export const it: Messages = {
     uiLanguage: 'Lingua dell’app',
     uiLanguageSystem: 'Lingua di sistema',
     documentLanguage: 'Lingua predefinita dei documenti',
-    languageSaved: 'La lingua è stata salvata.'
+    languageSaved: 'La lingua è stata salvata.',
+    importTitle: "Creare fatture da un file",
+    importExplain1: "Metta un file in questa cartella. OpenFaktura ne ricava automaticamente bozze di fattura da controllare e approvare.",
+    importExplain2: "Le bozze non vengono mai inviate automaticamente. Numero, scadenza e riferimento QR li imposta OpenFaktura.",
+    importExplain3: "Se qualcosa non va, il file finisce nella cartella «fehler» con una breve spiegazione.",
+    importEnabled: "Usare la cartella di importazione",
+    importEnabledHint: "Finché l’app è aperta, i nuovi file nella cartella di importazione vengono elaborati. Predefinito: attivo.",
+    importOpenFolder: "Apri cartella di importazione",
+    importSaveJson: "Salva file di esempio JSON",
+    importSaveCsv: "Salva file di esempio CSV",
+    importHistory: "Ultime importazioni",
+    importHistoryEmpty: "Non è ancora stato importato alcun file.",
+    importStatusSuccess: "Importato",
+    importStatusSkipped: "Già presente",
+    importStatusError: "Errore",
+    importSampleSaved: "File di esempio salvato: {{path}}",
+    importFolderFailed: "Non è stato possibile aprire la cartella di importazione.",
+    importFolderPath: "Cartella: {{path}}"
   },
   updates: {
     bannerReady: 'La versione {{version}} è pronta',
@@ -662,7 +691,9 @@ export const it: Messages = {
     importBackup: 'Ripristina backup OpenFaktura',
     pdf: 'PDF',
     csv: 'CSV',
-    json: 'JSON'
+    json: 'JSON',
+    saveImportSampleJson: "Salva file di esempio JSON",
+    saveImportSampleCsv: "Salva file di esempio CSV"
   },
   pdf: {
     vatNumber: 'N. IVA {{number}}',
@@ -906,6 +937,33 @@ export const it: Messages = {
     creditNoteNote: 'Nota di credito per {{number}}',
     quoteOrderTitle: 'Offerta {{number}}',
     timeBillingNote: 'Fatturazione del rilevamento ore',
-    timeBillingNoteOrder: 'Fatturazione del rilevamento ore per l’ordine {{number}}'
+    timeBillingNoteOrder: 'Fatturazione del rilevamento ore per l’ordine {{number}}',
+    importJsonInvalid: "Il file non è un JSON valido.",
+    importVersionUnsupported: "La versione di importazione {{version}} non è supportata. Usi la versione 1.",
+    importInvoicesRequired: "Il file non contiene fatture.",
+    importInvoiceInvalid: "La fattura {{invoice}} non è valida.",
+    importCustomerRequired: "Fattura {{invoice}}: indichi il numero o il nome del cliente.",
+    importItemsRequired: "Fattura {{invoice}}: è richiesta almeno una posizione.",
+    importItemInvalid: "Fattura {{invoice}}, posizione {{item}}: la posizione non è valida.",
+    importItemDescriptionRequired: "Fattura {{invoice}}, posizione {{item}}: indichi il codice articolo o la descrizione.",
+    importQuantityRequired: "Fattura {{invoice}}, posizione {{item}}: manca la quantità.",
+    importQuantityInvalid: "Fattura {{invoice}}, posizione {{item}}: la quantità non è valida.",
+    importHoursNeedHourUnit: "Fattura {{invoice}}, posizione {{item}}: le ore nel formato h:mm funzionano solo con un’unità oraria, non con «{{unit}}».",
+    importNumberInvalid: "Fattura {{invoice}}, posizione {{item}}: {{field}} non è un numero valido.",
+    importDateInvalid: "Fattura {{invoice}}: la data {{date}} non è valida. Usi AAAA-MM-GG.",
+    importLanguageInvalid: "Fattura {{invoice}}: la lingua {{language}} non è supportata.",
+    importDueDaysInvalid: "Fattura {{invoice}}: la scadenza deve essere un numero intero da 0 in su.",
+    importCustomerNumberNotFound: "Fattura {{invoice}}: non esiste un cliente con il numero {{number}}. Crei prima il cliente.",
+    importCustomerNameNotFound: "Fattura {{invoice}}: non esiste un cliente di nome {{name}}. Crei prima il cliente.",
+    importCustomerAmbiguous: "Fattura {{invoice}}: più clienti corrispondono a {{value}}. Usi il numero cliente.",
+    importSkuNotFound: "Fattura {{invoice}}, posizione {{item}}: il codice {{sku}} non è stato trovato nel catalogo.",
+    importSkuAmbiguous: "Fattura {{invoice}}, posizione {{item}}: il codice {{sku}} è presente più volte nel catalogo.",
+    importPriceRequired: "Fattura {{invoice}}, posizione {{item}}: senza voce di catalogo è necessario un prezzo.",
+    importDuplicateExternalIdInFile: "L’ID esterno {{id}} compare più volte nello stesso file.",
+    importMustStayDraft: "Le fatture importate devono restare bozze.",
+    importCsvEmpty: "Il file CSV è vuoto o non contiene posizioni.",
+    importCsvMissingColumn: "Nel file CSV manca la colonna {{column}}.",
+    importUnsupportedType: "Il file {{name}} non è supportato. Usi JSON o CSV.",
+    importUnknown: "Non è stato possibile importare il file."
   }
 }

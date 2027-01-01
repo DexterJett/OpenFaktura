@@ -101,6 +101,12 @@ export function InvoicesPage({
       .catch((err: unknown) => setError(errorMessage(err)))
   }, [documentType])
 
+  useEffect(() => {
+    return window.openfaktura.invoiceImport.onProcessed(() => {
+      void load().catch((err: unknown) => setError(errorMessage(err)))
+    })
+  }, [documentType])
+
   function startCreate(): void {
     setSelectedId('new')
     setForm({

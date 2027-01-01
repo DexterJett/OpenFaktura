@@ -13,6 +13,7 @@ Main (Electron)
     ├── IPC-Handler
     ├── Backup Export / Restore
     ├── PDF, CSV und Belegablage
+    ├── Import-Ordner für Rechnungsentwürfe
     └── SQLite (sql.js) + versionierte Migrationen
 ```
 
@@ -34,7 +35,7 @@ Die Datei liegt unter `app.getPath('userData')/openfaktura.db`. Unter Windows is
 - `customers` inkl. separater Einsatz-/Objektadresse und optionaler Dokumentsprache
 - `catalog_items`
 - `orders` und `order_items`
-- `invoices` und `invoice_items`
+- `invoices` und `invoice_items` (inkl. optionaler `external_id` für den Datei-Import)
 - `quotes` und `quote_items`
 - `recurring_templates` und `recurring_template_items`
 - `dunning_notices`
