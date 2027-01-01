@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import { AppDatabase } from './db/database'
 import { getSettings } from './db/settingsRepo'
 import { registerIpcHandlers } from './ipc'
+import { startInvoiceImportController, type InvoiceImportController } from './invoiceImportFolder'
 import { applyUiLocale } from './locale'
 import { registerUpdateHandlers, startSilentUpdateCheck } from './updates'
+import { IpcChannels } from '../shared/ipc'
 
 app.setName('OpenFaktura')
 
@@ -30,6 +32,7 @@ function resolveAppIcon(): string | undefined {
 
 let mainWindow: BrowserWindow | null = null
 let database: AppDatabase | null = null
+let importController: InvoiceImportController | null = null
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -54,6 +57,10 @@ function createWindow(): void {
     mainWindow?.show()
   })
 
+  mainWindow.webContents.once('did-finish-load', () => {
+    importController?.start()
+  })
+
   mainWindow.webContents.setWindowOpenHandler((details) => {
     void shell.openExternal(details.url)
     return { action: 'deny' }
@@ -67,10 +74,19 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
-  const dbPath = join(app.getPath('userData'), 'openfaktura.db')
+  const userDataPath = app.getPath('userData')
+  const dbPath = join(userDataPath, 'openfaktura.db')
   database = await AppDatabase.open(dbPath)
   applyUiLocale(getSettings(database))
-  registerIpcHandlers(database, () => mainWindow, app.getVersion(), app.getPath('userData'))
+  importController = startInvoiceImportController({
+    db: database,
+    userDataPath,
+    isEnabled: () => getSettings(database as AppDatabase).importEnabled,
+    onProcessed: (results) => {
+      mainWindow?.webContents.send(IpcChannels.importProcessed, results)
+    }
+  })
+  registerIpcHandlers(database, () => mainWindow, app.getVersion(), userDataPath, importController)
   await registerUpdateHandlers(() => mainWindow)
   createWindow()
   startSilentUpdateCheck()
@@ -83,6 +99,8 @@ app.whenReady().then(async () => {
 })
 
 app.on('before-quit', () => {
+  importController?.stop()
+  importController = null
   database?.close()
   database = null
 })

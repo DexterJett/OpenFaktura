@@ -79,5 +79,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   features: DEFAULT_FEATURES,
   dunning: DEFAULT_DUNNING_SETTINGS,
   uiLanguage: 'system',
-  documentLanguage: 'de'
+  documentLanguage: 'de',
+  importEnabled: true
 }

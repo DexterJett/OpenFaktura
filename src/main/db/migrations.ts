@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../shared/defaults'
 import type { AppDatabase } from './database'
 
-export const CURRENT_SCHEMA_VERSION = 5
+export const CURRENT_SCHEMA_VERSION = 6
 
 interface Migration {
   version: number
@@ -394,6 +394,20 @@ const migrations: Migration[] = [
         ALTER TABLE invoices ADD COLUMN document_language TEXT NOT NULL DEFAULT 'de';
         ALTER TABLE quotes ADD COLUMN document_language TEXT NOT NULL DEFAULT 'de';
         ALTER TABLE work_reports ADD COLUMN document_language TEXT NOT NULL DEFAULT 'de';
+      `)
+    }
+  },
+  {
+    version: 6,
+    name: 'invoice_external_id',
+    up: (db) => {
+      const columns = db.all<{ name: string }>('PRAGMA table_info(invoices)').map((column) => column.name)
+      if (!columns.includes('external_id')) {
+        db.exec(`ALTER TABLE invoices ADD COLUMN external_id TEXT NOT NULL DEFAULT '';`)
+      }
+      db.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_external_id
+          ON invoices (external_id) WHERE external_id != '';
       `)
     }
   }

@@ -43,6 +43,36 @@ import type {
 } from './types'
 import type { UpdateState } from './updates'
 
+export type ImportHistoryStatus = 'success' | 'skipped' | 'error'
+
+export interface ImportHistoryEntry {
+  id: string
+  fileName: string
+  importedAt: string
+  status: ImportHistoryStatus
+  createdCount: number
+  skippedCount: number
+  invoiceIds: number[]
+  invoiceNumbers: string[]
+  message: string
+}
+
+export interface ImportFolderResult {
+  fileName: string
+  status: ImportHistoryStatus
+  createdCount: number
+  skippedCount: number
+  invoiceIds: number[]
+  invoiceNumbers: string[]
+  message: string
+}
+
+export interface ImportState {
+  enabled: boolean
+  folderPath: string
+  history: ImportHistoryEntry[]
+}
+
 export interface OpenFakturaApi {
   settings: {
     get: () => Promise<AppSettings>
@@ -162,5 +192,12 @@ export interface OpenFakturaApi {
     download: () => Promise<UpdateState>
     install: () => Promise<UpdateState>
     onState: (listener: (state: UpdateState) => void) => () => void
+  }
+  invoiceImport: {
+    getState: () => Promise<ImportState>
+    setEnabled: (enabled: boolean) => Promise<ImportState>
+    openFolder: () => Promise<boolean>
+    saveSample: (format: 'json' | 'csv') => Promise<{ canceled: boolean; filePath?: string }>
+    onProcessed: (listener: (results: ImportFolderResult[]) => void) => () => void
   }
 }

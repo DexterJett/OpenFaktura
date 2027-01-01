@@ -120,6 +120,9 @@ import {
   importWorkReportItemsFromTimeEntries
 } from './workReportImport'
 import { fail } from '../shared/i18n/fail'
+import { sampleInvoiceImportCsv, sampleInvoiceImportJson } from '../shared/domain/invoiceImport'
+import type { InvoiceImportController } from './invoiceImportFolder'
+import { ensureImportFolders } from './invoiceImportFolder'
 
 function resolveSaveDefaultPath(defaultPath: string): string {
   return isAbsolute(defaultPath) ? defaultPath : join(app.getPath('documents'), defaultPath)
@@ -183,13 +186,20 @@ export function registerIpcHandlers(
   db: AppDatabase,
   getWindow: () => BrowserWindow | null,
   appVersion: string,
-  userDataPath: string
+  userDataPath: string,
+  importController: InvoiceImportController
 ): void {
   const receiptsDir = join(userDataPath, 'receipts')
+  const importState = () => ({
+    enabled: getSettings(db).importEnabled,
+    folderPath: importController.getImportDir(),
+    history: importController.getHistory()
+  })
   ipcMain.handle(IpcChannels.settingsGet, () => getSettings(db))
   ipcMain.handle(IpcChannels.settingsUpdate, (_event, settings: AppSettings) => {
     const saved = saveSettings(db, settings)
     applyUiLocale(saved)
+    importController.setEnabled(saved.importEnabled)
     return saved
   })
   ipcMain.handle(IpcChannels.localeGetSystem, () => app.getLocale())
@@ -479,6 +489,35 @@ export function registerIpcHandlers(
     }
     restoreBackupFromFile(db, result.filePaths[0])
     applyUiLocale(getSettings(db))
+    importController.setEnabled(getSettings(db).importEnabled)
     return { canceled: false, filePath: result.filePaths[0] }
+  })
+
+  ipcMain.handle(IpcChannels.importGetState, () => importState())
+  ipcMain.handle(IpcChannels.importSetEnabled, (_event, enabled: boolean) => {
+    const current = getSettings(db)
+    const saved = saveSettings(db, { ...current, importEnabled: Boolean(enabled) })
+    importController.setEnabled(saved.importEnabled)
+    return importState()
+  })
+  ipcMain.handle(IpcChannels.importOpenFolder, async () => {
+    const folder = ensureImportFolders(userDataPath)
+    const error = await shell.openPath(folder)
+    return !error
+  })
+  ipcMain.handle(IpcChannels.importSaveSample, async (_event, format: 'json' | 'csv') => {
+    const isCsv = format === 'csv'
+    const window = getWindow()
+    const dialogOptions = {
+      title: isCsv ? t('dialogs.saveImportSampleCsv') : t('dialogs.saveImportSampleJson'),
+      defaultPath: resolveSaveDefaultPath(isCsv ? 'openfaktura-import-beispiel.csv' : 'openfaktura-import-beispiel.json'),
+      filters: [{ name: isCsv ? t('dialogs.csv') : t('dialogs.json'), extensions: [isCsv ? 'csv' : 'json'] }]
+    }
+    const result = window ? await dialog.showSaveDialog(window, dialogOptions) : await dialog.showSaveDialog(dialogOptions)
+    if (result.canceled || !result.filePath) {
+      return { canceled: true }
+    }
+    writeFileSync(result.filePath, isCsv ? sampleInvoiceImportCsv() : sampleInvoiceImportJson(), 'utf8')
+    return { canceled: false, filePath: result.filePath }
   })
 }

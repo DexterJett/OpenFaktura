@@ -19,12 +19,12 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
-      <ToastProvider>
-        <CelebrationEffect />
-        <HashRouter>
+      <HashRouter>
+        <ToastProvider>
+          <CelebrationEffect />
           <App />
-        </HashRouter>
-      </ToastProvider>
+        </ToastProvider>
+      </HashRouter>
     </ThemeProvider>
   </StrictMode>
 )

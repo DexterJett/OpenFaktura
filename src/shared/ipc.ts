@@ -85,5 +85,10 @@ export const IpcChannels = {
   updatesCheck: 'updates:check',
   updatesDownload: 'updates:download',
   updatesInstall: 'updates:install',
-  updatesState: 'updates:state'
+  updatesState: 'updates:state',
+  importGetState: 'import:get-state',
+  importSetEnabled: 'import:set-enabled',
+  importOpenFolder: 'import:open-folder',
+  importSaveSample: 'import:save-sample',
+  importProcessed: 'import:processed'
 } as const

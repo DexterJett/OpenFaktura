@@ -113,6 +113,7 @@ export function emptyInvoice(
       customerLanguage: customer?.documentLanguage,
       defaultLanguage: settings.documentLanguage
     }),
+    externalId: '',
     items: []
   }
 }

@@ -133,6 +133,7 @@ export function mapInvoice(row: Record<string, unknown>, items: DocumentLineItem
     qrReference: String(row.qr_reference ?? ''),
     notes: String(row.notes ?? ''),
     documentLanguage: parseAppLocale(row.document_language),
+    externalId: String(row.external_id ?? ''),
     items,
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? '')

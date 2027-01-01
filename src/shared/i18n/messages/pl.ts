@@ -207,6 +207,17 @@ export const pl: Messages = {
       piece: 'szt.'
     }
   },
+  import: {
+    servicePeriodLabel: "Okres wykonania",
+    historyCreatedOne: "Utworzono 1 szkic faktury z {{file}}.",
+    historyCreatedMany: "Utworzono {{count}} szkice faktur z {{file}}.",
+    historySkipped: "{{count}} faktur(y) z {{file}} już istniało i nie utworzono ich ponownie.",
+    toastCreatedOne: "Zaimportowano 1 szkic faktury",
+    toastCreatedMany: "Zaimportowano {{count}} szkice faktur",
+    toastSkipped: "{{count}} faktur(y) już istniało.",
+    toastError: "Import pliku {{file}} nie powiódł się: {{message}}",
+    toastOpenInvoices: "Przejdź do faktur"
+  },
   dashboard: {
     title: 'Przegląd',
     subtitle: 'Aktualny stan klientów, zleceń, otwartych i zaległych faktur oraz opłaconych przychodów.',
@@ -526,7 +537,7 @@ export const pl: Messages = {
   settings: {
     title: 'Ustawienia',
     subtitle:
-      'Dane firmy, konto bankowe, VAT, zakresy numerów, moduły, język, wygląd, kopia zapasowa i aktualizacje.',
+      'Dane firmy, konto bankowe, VAT, zakresy numerów, moduły, język, wygląd, import, kopia zapasowa i aktualizacje.',
     saved: 'Ustawienia zostały zapisane.',
     tabs: {
       company: 'Firma i logo',
@@ -537,6 +548,7 @@ export const pl: Messages = {
       dunning: 'Wezwania',
       language: 'Język',
       appearance: 'Wygląd',
+      import: 'Import',
       backup: 'Kopia zapasowa',
       about: 'Informacje / Aktualizacje'
     },
@@ -590,7 +602,24 @@ export const pl: Messages = {
     uiLanguage: 'Język aplikacji',
     uiLanguageSystem: 'Język systemu',
     documentLanguage: 'Domyślny język dokumentów',
-    languageSaved: 'Język został zapisany.'
+    languageSaved: 'Język został zapisany.',
+    importTitle: "Tworzenie faktur z pliku",
+    importExplain1: "Umieść plik w tym folderze. OpenFaktura automatycznie utworzy z niego szkice faktur, które sprawdzisz i zatwierdzisz.",
+    importExplain2: "Szkice nigdy nie są wysyłane automatycznie. Numer, termin płatności i referencję QR nadaje OpenFaktura.",
+    importExplain3: "Jeśli coś jest nie tak, plik trafia do folderu „fehler” z krótkim wyjaśnieniem.",
+    importEnabled: "Używaj folderu importu",
+    importEnabledHint: "Gdy aplikacja działa, nowe pliki w folderze importu są przetwarzane. Domyślnie: włączone.",
+    importOpenFolder: "Otwórz folder importu",
+    importSaveJson: "Zapisz przykładowy plik JSON",
+    importSaveCsv: "Zapisz przykładowy plik CSV",
+    importHistory: "Ostatnie importy",
+    importHistoryEmpty: "Nie zaimportowano jeszcze żadnych plików.",
+    importStatusSuccess: "Zaimportowano",
+    importStatusSkipped: "Już istniało",
+    importStatusError: "Błąd",
+    importSampleSaved: "Zapisano plik przykładowy: {{path}}",
+    importFolderFailed: "Nie udało się otworzyć folderu importu.",
+    importFolderPath: "Folder: {{path}}"
   },
   updates: {
     bannerReady: 'Wersja {{version}} jest gotowa',
@@ -662,7 +691,9 @@ export const pl: Messages = {
     importBackup: 'Przywróć kopię OpenFaktura',
     pdf: 'PDF',
     csv: 'CSV',
-    json: 'JSON'
+    json: 'JSON',
+    saveImportSampleJson: "Zapisz przykładowy plik JSON",
+    saveImportSampleCsv: "Zapisz przykładowy plik CSV"
   },
   pdf: {
     vatNumber: 'Nr VAT {{number}}',
@@ -906,6 +937,33 @@ export const pl: Messages = {
     creditNoteNote: 'Nota kredytowa do {{number}}',
     quoteOrderTitle: 'Oferta {{number}}',
     timeBillingNote: 'Rozliczenie ewidencji czasu',
-    timeBillingNoteOrder: 'Rozliczenie ewidencji czasu do zlecenia {{number}}'
+    timeBillingNoteOrder: 'Rozliczenie ewidencji czasu do zlecenia {{number}}',
+    importJsonInvalid: "Plik nie jest prawidłowym JSON.",
+    importVersionUnsupported: "Wersja importu {{version}} nie jest obsługiwana. Użyj wersji 1.",
+    importInvoicesRequired: "Plik nie zawiera faktur.",
+    importInvoiceInvalid: "Faktura {{invoice}} jest nieprawidłowa.",
+    importCustomerRequired: "Faktura {{invoice}}: podaj numer lub nazwę klienta.",
+    importItemsRequired: "Faktura {{invoice}}: wymagana jest co najmniej jedna pozycja.",
+    importItemInvalid: "Faktura {{invoice}}, pozycja {{item}}: pozycja jest nieprawidłowa.",
+    importItemDescriptionRequired: "Faktura {{invoice}}, pozycja {{item}}: podaj numer artykułu lub opis.",
+    importQuantityRequired: "Faktura {{invoice}}, pozycja {{item}}: brakuje ilości.",
+    importQuantityInvalid: "Faktura {{invoice}}, pozycja {{item}}: ilość jest nieprawidłowa.",
+    importHoursNeedHourUnit: "Faktura {{invoice}}, pozycja {{item}}: godziny w formacie h:mm działają tylko przy jednostce godziny, nie przy „{{unit}}”.",
+    importNumberInvalid: "Faktura {{invoice}}, pozycja {{item}}: {{field}} nie jest prawidłową liczbą.",
+    importDateInvalid: "Faktura {{invoice}}: data {{date}} jest nieprawidłowa. Użyj RRRR-MM-DD.",
+    importLanguageInvalid: "Faktura {{invoice}}: język {{language}} nie jest obsługiwany.",
+    importDueDaysInvalid: "Faktura {{invoice}}: termin płatności musi być liczbą całkowitą od 0.",
+    importCustomerNumberNotFound: "Faktura {{invoice}}: nie ma klienta o numerze {{number}}. Najpierw utwórz klienta.",
+    importCustomerNameNotFound: "Faktura {{invoice}}: nie ma klienta o nazwie {{name}}. Najpierw utwórz klienta.",
+    importCustomerAmbiguous: "Faktura {{invoice}}: kilku klientów pasuje do {{value}}. Użyj numeru klienta.",
+    importSkuNotFound: "Faktura {{invoice}}, pozycja {{item}}: numer artykułu {{sku}} nie został znaleziony w katalogu.",
+    importSkuAmbiguous: "Faktura {{invoice}}, pozycja {{item}}: numer artykułu {{sku}} występuje w katalogu więcej niż raz.",
+    importPriceRequired: "Faktura {{invoice}}, pozycja {{item}}: bez pozycji katalogu trzeba podać cenę.",
+    importDuplicateExternalIdInFile: "Zewnętrzny identyfikator {{id}} występuje więcej niż raz w tym samym pliku.",
+    importMustStayDraft: "Zaimportowane faktury muszą pozostać szkicami.",
+    importCsvEmpty: "Plik CSV jest pusty lub nie zawiera pozycji.",
+    importCsvMissingColumn: "W pliku CSV brakuje kolumny {{column}}.",
+    importUnsupportedType: "Plik {{name}} nie jest obsługiwany. Użyj JSON lub CSV.",
+    importUnknown: "Nie udało się zaimportować pliku."
   }
 }

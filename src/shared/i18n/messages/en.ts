@@ -207,6 +207,17 @@ export const en: Messages = {
       piece: 'pcs'
     }
   },
+  import: {
+    servicePeriodLabel: "Service period",
+    historyCreatedOne: "Created 1 invoice draft from {{file}}.",
+    historyCreatedMany: "Created {{count}} invoice drafts from {{file}}.",
+    historySkipped: "{{count}} invoice(s) from {{file}} already existed and were not created again.",
+    toastCreatedOne: "1 invoice draft imported",
+    toastCreatedMany: "{{count}} invoice drafts imported",
+    toastSkipped: "{{count}} invoice(s) already existed.",
+    toastError: "Import of {{file}} failed: {{message}}",
+    toastOpenInvoices: "Go to invoices"
+  },
   dashboard: {
     title: 'Overview',
     subtitle: 'Current status of customers, orders, open and overdue invoices, and paid revenue.',
@@ -524,7 +535,7 @@ export const en: Messages = {
   },
   settings: {
     title: 'Settings',
-    subtitle: 'Company details, bank account, VAT, number ranges, modules, language, appearance, backup and updates.',
+    subtitle: 'Company details, bank account, VAT, number ranges, modules, language, appearance, import, backup and updates.',
     saved: 'Settings were saved.',
     tabs: {
       company: 'Company & logo',
@@ -535,6 +546,7 @@ export const en: Messages = {
       dunning: 'Reminders',
       language: 'Language',
       appearance: 'Appearance',
+      import: 'Import',
       backup: 'Backup',
       about: 'About / Updates'
     },
@@ -588,7 +600,24 @@ export const en: Messages = {
     uiLanguage: 'App language',
     uiLanguageSystem: 'System language',
     documentLanguage: 'Default document language',
-    languageSaved: 'Language was saved.'
+    languageSaved: 'Language was saved.',
+    importTitle: "Create invoices from a file",
+    importExplain1: "Place a file in this folder. OpenFaktura automatically turns it into invoice drafts that you can review and approve.",
+    importExplain2: "Drafts are never sent automatically. OpenFaktura sets the number, payment terms and QR reference itself.",
+    importExplain3: "If something is wrong, the file goes to the “fehler” folder with a short explanation.",
+    importEnabled: "Use the import folder",
+    importEnabledHint: "While the app is running, new files in the import folder are processed. Default: on.",
+    importOpenFolder: "Open import folder",
+    importSaveJson: "Save JSON sample file",
+    importSaveCsv: "Save CSV sample file",
+    importHistory: "Recent imports",
+    importHistoryEmpty: "No files have been imported yet.",
+    importStatusSuccess: "Imported",
+    importStatusSkipped: "Already existed",
+    importStatusError: "Error",
+    importSampleSaved: "Sample file saved: {{path}}",
+    importFolderFailed: "The import folder could not be opened.",
+    importFolderPath: "Folder: {{path}}"
   },
   updates: {
     bannerReady: 'Version {{version}} is ready',
@@ -658,7 +687,9 @@ export const en: Messages = {
     importBackup: 'Restore OpenFaktura backup',
     pdf: 'PDF',
     csv: 'CSV',
-    json: 'JSON'
+    json: 'JSON',
+    saveImportSampleJson: "Save JSON sample file",
+    saveImportSampleCsv: "Save CSV sample file"
   },
   pdf: {
     vatNumber: 'VAT no. {{number}}',
@@ -902,6 +933,33 @@ export const en: Messages = {
     creditNoteNote: 'Credit note for {{number}}',
     quoteOrderTitle: 'Quote {{number}}',
     timeBillingNote: 'Time tracking billing',
-    timeBillingNoteOrder: 'Time tracking billing for order {{number}}'
+    timeBillingNoteOrder: 'Time tracking billing for order {{number}}',
+    importJsonInvalid: "The file is not valid JSON.",
+    importVersionUnsupported: "Import version {{version}} is not supported. Please use version 1.",
+    importInvoicesRequired: "The file does not contain any invoices.",
+    importInvoiceInvalid: "Invoice {{invoice}} is invalid.",
+    importCustomerRequired: "Invoice {{invoice}}: Please enter a customer number or customer name.",
+    importItemsRequired: "Invoice {{invoice}}: At least one line item is required.",
+    importItemInvalid: "Invoice {{invoice}}, item {{item}}: The line item is invalid.",
+    importItemDescriptionRequired: "Invoice {{invoice}}, item {{item}}: Please enter a SKU or a description.",
+    importQuantityRequired: "Invoice {{invoice}}, item {{item}}: The quantity is missing.",
+    importQuantityInvalid: "Invoice {{invoice}}, item {{item}}: The quantity is invalid.",
+    importHoursNeedHourUnit: "Invoice {{invoice}}, item {{item}}: Hours as h:mm only work with an hour unit, not with “{{unit}}”.",
+    importNumberInvalid: "Invoice {{invoice}}, item {{item}}: {{field}} is not a valid number.",
+    importDateInvalid: "Invoice {{invoice}}: The date {{date}} is invalid. Please use YYYY-MM-DD.",
+    importLanguageInvalid: "Invoice {{invoice}}: The language {{language}} is not supported.",
+    importDueDaysInvalid: "Invoice {{invoice}}: Payment terms must be a whole number of 0 or more.",
+    importCustomerNumberNotFound: "Invoice {{invoice}}: There is no customer with number {{number}}. Please create the customer first.",
+    importCustomerNameNotFound: "Invoice {{invoice}}: There is no customer named {{name}}. Please create the customer first.",
+    importCustomerAmbiguous: "Invoice {{invoice}}: Several customers match {{value}}. Please use the customer number.",
+    importSkuNotFound: "Invoice {{invoice}}, item {{item}}: SKU {{sku}} was not found in the catalog.",
+    importSkuAmbiguous: "Invoice {{invoice}}, item {{item}}: SKU {{sku}} appears more than once in the catalog.",
+    importPriceRequired: "Invoice {{invoice}}, item {{item}}: A price is required when there is no catalog item.",
+    importDuplicateExternalIdInFile: "The external ID {{id}} appears more than once in the same file.",
+    importMustStayDraft: "Imported invoices must remain drafts.",
+    importCsvEmpty: "The CSV file is empty or contains no line items.",
+    importCsvMissingColumn: "The CSV file is missing the column {{column}}.",
+    importUnsupportedType: "The file {{name}} is not supported. Please use JSON or CSV.",
+    importUnknown: "The file could not be imported."
   }
 }

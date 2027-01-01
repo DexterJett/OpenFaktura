@@ -205,6 +205,17 @@ export const de = {
       piece: 'Stk.'
     }
   },
+  import: {
+    servicePeriodLabel: "Leistungszeitraum",
+    historyCreatedOne: "1 Rechnungsentwurf aus {{file}} angelegt.",
+    historyCreatedMany: "{{count}} Rechnungsentwürfe aus {{file}} angelegt.",
+    historySkipped: "{{count}} Rechnung(en) aus {{file}} waren schon vorhanden und wurden nicht doppelt angelegt.",
+    toastCreatedOne: "1 Rechnungsentwurf importiert",
+    toastCreatedMany: "{{count}} Rechnungsentwürfe importiert",
+    toastSkipped: "{{count}} Rechnung(en) waren schon vorhanden.",
+    toastError: "Import von {{file}} fehlgeschlagen: {{message}}",
+    toastOpenInvoices: "Zu den Rechnungen"
+  },
   dashboard: {
     title: 'Übersicht',
     subtitle:
@@ -526,7 +537,7 @@ export const de = {
   settings: {
     title: 'Einstellungen',
     subtitle:
-      'Firmendaten, Bankverbindung, MWST, Nummernkreise, Module, Sprache, Darstellung, Sicherung und Updates.',
+      'Firmendaten, Bankverbindung, MWST, Nummernkreise, Module, Sprache, Darstellung, Import, Sicherung und Updates.',
     saved: 'Einstellungen wurden gespeichert.',
     tabs: {
       company: 'Firmendaten & Logo',
@@ -537,6 +548,7 @@ export const de = {
       dunning: 'Mahnwesen',
       language: 'Sprache',
       appearance: 'Darstellung',
+      import: 'Import',
       backup: 'Backup',
       about: 'Über / Updates'
     },
@@ -590,7 +602,24 @@ export const de = {
     uiLanguage: 'App-Sprache',
     uiLanguageSystem: 'Systemsprache',
     documentLanguage: 'Standard-Dokumentsprache',
-    languageSaved: 'Sprache wurde gespeichert.'
+    languageSaved: 'Sprache wurde gespeichert.',
+    importTitle: "Rechnungen aus einer Datei übernehmen",
+    importExplain1: "Legen Sie eine Datei in diesen Ordner. OpenFaktura macht daraus automatisch Rechnungsentwürfe, die Sie prüfen und freigeben.",
+    importExplain2: "Die Entwürfe werden nie automatisch versendet. Nummer, Zahlungsziel und QR-Referenz setzt OpenFaktura selbst.",
+    importExplain3: "Wenn etwas nicht stimmt, landet die Datei im Ordner „fehler“ mit einer kurzen Erklärung.",
+    importEnabled: "Import-Ordner verwenden",
+    importEnabledHint: "Solange die App läuft, werden neue Dateien im Import-Ordner übernommen. Standard: an.",
+    importOpenFolder: "Import-Ordner öffnen",
+    importSaveJson: "JSON-Beispieldatei speichern",
+    importSaveCsv: "CSV-Beispieldatei speichern",
+    importHistory: "Letzte Importe",
+    importHistoryEmpty: "Noch keine Dateien importiert.",
+    importStatusSuccess: "Übernommen",
+    importStatusSkipped: "Schon vorhanden",
+    importStatusError: "Fehler",
+    importSampleSaved: "Beispieldatei gespeichert: {{path}}",
+    importFolderFailed: "Der Import-Ordner konnte nicht geöffnet werden.",
+    importFolderPath: "Ordner: {{path}}"
   },
   updates: {
     bannerReady: 'Version {{version}} ist bereit',
@@ -662,7 +691,9 @@ export const de = {
     importBackup: 'OpenFaktura Backup wiederherstellen',
     pdf: 'PDF',
     csv: 'CSV',
-    json: 'JSON'
+    json: 'JSON',
+    saveImportSampleJson: "JSON-Beispieldatei speichern",
+    saveImportSampleCsv: "CSV-Beispieldatei speichern"
   },
   pdf: {
     vatNumber: 'MWST-Nr. {{number}}',
@@ -906,7 +937,34 @@ export const de = {
     creditNoteNote: 'Gutschrift zu {{number}}',
     quoteOrderTitle: 'Angebot {{number}}',
     timeBillingNote: 'Abrechnung Zeiterfassung',
-    timeBillingNoteOrder: 'Abrechnung Zeiterfassung zu Auftrag {{number}}'
+    timeBillingNoteOrder: 'Abrechnung Zeiterfassung zu Auftrag {{number}}',
+    importJsonInvalid: "Die Datei ist kein gültiges JSON.",
+    importVersionUnsupported: "Die Import-Version {{version}} wird nicht unterstützt. Bitte Version 1 verwenden.",
+    importInvoicesRequired: "Die Datei enthält keine Rechnungen.",
+    importInvoiceInvalid: "Rechnung {{invoice}} ist ungültig.",
+    importCustomerRequired: "Rechnung {{invoice}}: Bitte Kundennummer oder Kundenname angeben.",
+    importItemsRequired: "Rechnung {{invoice}}: Mindestens eine Position ist erforderlich.",
+    importItemInvalid: "Rechnung {{invoice}}, Position {{item}}: Die Position ist ungültig.",
+    importItemDescriptionRequired: "Rechnung {{invoice}}, Position {{item}}: Bitte Artikel-Nr oder Beschreibung angeben.",
+    importQuantityRequired: "Rechnung {{invoice}}, Position {{item}}: Die Menge fehlt.",
+    importQuantityInvalid: "Rechnung {{invoice}}, Position {{item}}: Die Menge ist ungültig.",
+    importHoursNeedHourUnit: "Rechnung {{invoice}}, Position {{item}}: Stunden im Format h:mm gehen nur bei der Einheit Stunde, nicht bei „{{unit}}“.",
+    importNumberInvalid: "Rechnung {{invoice}}, Position {{item}}: {{field}} ist keine gültige Zahl.",
+    importDateInvalid: "Rechnung {{invoice}}: Das Datum {{date}} ist ungültig. Bitte JJJJ-MM-TT verwenden.",
+    importLanguageInvalid: "Rechnung {{invoice}}: Die Sprache {{language}} wird nicht unterstützt.",
+    importDueDaysInvalid: "Rechnung {{invoice}}: Das Zahlungsziel muss eine ganze Zahl ab 0 sein.",
+    importCustomerNumberNotFound: "Rechnung {{invoice}}: Es gibt keinen Kunden mit der Nummer {{number}}. Bitte den Kunden zuerst anlegen.",
+    importCustomerNameNotFound: "Rechnung {{invoice}}: Es gibt keinen Kunden mit dem Namen {{name}}. Bitte den Kunden zuerst anlegen.",
+    importCustomerAmbiguous: "Rechnung {{invoice}}: Mehrere Kunden passen zu {{value}}. Bitte die Kundennummer verwenden.",
+    importSkuNotFound: "Rechnung {{invoice}}, Position {{item}}: Die Artikel-Nr {{sku}} wurde im Katalog nicht gefunden.",
+    importSkuAmbiguous: "Rechnung {{invoice}}, Position {{item}}: Die Artikel-Nr {{sku}} ist im Katalog mehrfach vorhanden.",
+    importPriceRequired: "Rechnung {{invoice}}, Position {{item}}: Ohne Katalogeintrag muss ein Preis angegeben werden.",
+    importDuplicateExternalIdInFile: "Die externe ID {{id}} kommt in derselben Datei mehrfach vor.",
+    importMustStayDraft: "Importierte Rechnungen müssen Entwürfe bleiben.",
+    importCsvEmpty: "Die CSV-Datei ist leer oder enthält keine Positionen.",
+    importCsvMissingColumn: "In der CSV-Datei fehlt die Spalte {{column}}.",
+    importUnsupportedType: "Die Datei {{name}} wird nicht unterstützt. Bitte JSON oder CSV verwenden.",
+    importUnknown: "Die Datei konnte nicht importiert werden."
   }
 }
 

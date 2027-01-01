@@ -1,9 +1,17 @@
 export type ToastTone = 'success' | 'error' | 'info'
 
+export interface ToastAction {
+  label: string
+  to: string
+  invoiceId?: number
+}
+
 export interface ToastRecord {
   id: string
   tone: ToastTone
   message: string
+  action?: ToastAction
+  durationMs?: number
 }
 
 export const MAX_TOASTS = 4

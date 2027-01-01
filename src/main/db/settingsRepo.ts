@@ -39,7 +39,8 @@ function mergeSettings(raw: Partial<AppSettings> | null | undefined): AppSetting
     features: { ...DEFAULT_SETTINGS.features, ...raw?.features },
     dunning: mergeDunning(raw?.dunning),
     uiLanguage: isUiLanguageSetting(raw?.uiLanguage) ? raw.uiLanguage : DEFAULT_SETTINGS.uiLanguage,
-    documentLanguage: parseAppLocale(raw?.documentLanguage, DEFAULT_SETTINGS.documentLanguage)
+    documentLanguage: parseAppLocale(raw?.documentLanguage, DEFAULT_SETTINGS.documentLanguage),
+    importEnabled: raw?.importEnabled !== false
   }
 }
 

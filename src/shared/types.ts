@@ -112,6 +112,7 @@ export interface AppSettings {
   dunning: DunningSettings
   uiLanguage: UiLanguageSetting
   documentLanguage: AppLocale
+  importEnabled: boolean
 }
 
 export interface Customer {
@@ -242,6 +243,7 @@ export interface Invoice {
   qrReference: string
   notes: string
   documentLanguage: AppLocale
+  externalId: string
   items: DocumentLineItem[]
   createdAt: string
   updatedAt: string
@@ -268,6 +270,7 @@ export interface InvoiceInput {
   currency: CurrencyCode
   notes: string
   documentLanguage?: AppLocale
+  externalId?: string
   items: DocumentLineItemInput[]
 }
 

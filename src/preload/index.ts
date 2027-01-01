@@ -160,6 +160,19 @@ const api: OpenFakturaApi = {
         ipcRenderer.removeListener(IpcChannels.updatesState, wrapped)
       }
     }
+  },
+  invoiceImport: {
+    getState: () => ipcRenderer.invoke(IpcChannels.importGetState),
+    setEnabled: (enabled: boolean) => ipcRenderer.invoke(IpcChannels.importSetEnabled, enabled),
+    openFolder: () => ipcRenderer.invoke(IpcChannels.importOpenFolder),
+    saveSample: (format: 'json' | 'csv') => ipcRenderer.invoke(IpcChannels.importSaveSample, format),
+    onProcessed: (listener) => {
+      const wrapped = (_event: unknown, results: Parameters<typeof listener>[0]) => listener(results)
+      ipcRenderer.on(IpcChannels.importProcessed, wrapped)
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.importProcessed, wrapped)
+      }
+    }
   }
 }
 

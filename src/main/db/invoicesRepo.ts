@@ -139,6 +139,7 @@ function normalizeInput(db: AppDatabase, input: InvoiceInput, existing?: Invoice
       customerLanguage: customer.documentLanguage,
       defaultLanguage: settings.documentLanguage
     }),
+    externalId: (input.externalId ?? existing?.externalId ?? '').trim(),
     items: normalizeLineItems(input.items)
   }
 }
@@ -188,6 +189,15 @@ export function getInvoice(db: AppDatabase, id: number): Invoice | undefined {
   return row ? mapInvoiceRow(db, row) : undefined
 }
 
+export function findInvoiceByExternalId(db: AppDatabase, externalId: string): Invoice | undefined {
+  const trimmed = externalId.trim()
+  if (!trimmed) {
+    return undefined
+  }
+  const row = db.get<Record<string, unknown>>(`${INVOICE_SELECT} WHERE invoices.external_id = ?`, [trimmed])
+  return row ? mapInvoiceRow(db, row) : undefined
+}
+
 function getInvoiceWithoutRefresh(db: AppDatabase, id: number): Invoice | undefined {
   const row = db.get<Record<string, unknown>>(`${INVOICE_SELECT} WHERE invoices.id = ?`, [id])
   return row ? mapInvoiceRow(db, row) : undefined
@@ -213,8 +223,8 @@ export function createInvoice(
         billing_name, billing_street, billing_zip, billing_city, billing_country,
         site_street, site_zip, site_city, site_notes,
         issue_date, due_date, paid_date, status, currency, vat_mode,
-        subtotal, vat_total, grand_total, qr_reference, notes, document_language, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        subtotal, vat_total, grand_total, qr_reference, notes, document_language, external_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         invoiceNumber,
         data.documentType,
@@ -242,6 +252,7 @@ export function createInvoice(
         '',
         data.notes,
         data.documentLanguage ?? 'de',
+        data.externalId ?? '',
         timestamp,
         timestamp
       ]
