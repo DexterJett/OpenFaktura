@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an OpenFaktura stehen in dieser Datei.
 
-## Unreleased
+## 0.3.1 – 2027-01-02
 
 - Windows-Updates laufen nach Bestätigung still ohne Installationsassistenten und starten OpenFaktura danach automatisch neu
 - Update-Texte sprechen in allen Sprachen von Aktualisieren statt Installieren und erinnern vor dem Neustart an ungespeicherte Eingaben
