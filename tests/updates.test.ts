@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { APP_LOCALES, getCatalog } from '../src/shared/i18n'
 import { isDeveloperIdApplicationSignature, isMacSignatureError } from '../src/shared/macSignature'
 import {
   createInitialUpdateState,
   manualUpdateFeedback,
   shouldShowUpdateBanner,
   updateBannerTitle,
-  updatePrimaryActionLabel
+  updatePrimaryActionLabel,
+  WINDOWS_SILENT_UPDATE_INSTALL
 } from '../src/shared/updates'
 
 describe('update UI helpers', () => {
@@ -47,6 +50,48 @@ describe('update UI helpers', () => {
     expect(state.canAutoInstall).toBe(false)
     expect(updatePrimaryActionLabel(state)).toBe('Download-Seite öffnen')
     expect(manualUpdateFeedback(state)).toContain('Release-Seite')
+  })
+
+  it('asks to restart and update after the download, with a save reminder', () => {
+    const state = {
+      ...createInitialUpdateState('0.1.0', true),
+      status: 'downloaded' as const,
+      availableVersion: '0.1.1'
+    }
+    expect(updatePrimaryActionLabel(state)).toBe('Neu starten & aktualisieren')
+    expect(manualUpdateFeedback(state)).toBe('Version 0.1.1 ist bereit zur Aktualisierung.')
+    expect(updateBannerTitle(state)).toBe('Version 0.1.1 ist bereit')
+  })
+
+  it('uses silent Windows install flags so the NSIS wizard stays hidden', () => {
+    expect(WINDOWS_SILENT_UPDATE_INSTALL).toEqual({
+      isSilent: true,
+      isForceRunAfter: true
+    })
+  })
+
+  it('keeps the assisted per-user NSIS installer for first-time setup', () => {
+    const config = readFileSync('electron-builder.yml', 'utf8')
+    expect(config).toMatch(/oneClick:\s*false/)
+    expect(config).toMatch(/perMachine:\s*false/)
+    expect(config).toMatch(/allowElevation:\s*true/)
+    expect(config).toMatch(/allowToChangeInstallationDirectory:\s*true/)
+    expect(config).toMatch(/deleteAppDataOnUninstall:\s*false/)
+    expect(config).toMatch(/createDesktopShortcut:\s*true/)
+    expect(config).toMatch(/createStartMenuShortcut:\s*true/)
+  })
+
+  it('uses update wording instead of install wording in every language', () => {
+    for (const locale of APP_LOCALES) {
+      const updates = getCatalog(locale).updates
+      expect(updates.restartAndUpdate.toLowerCase()).not.toMatch(/install/)
+      expect(updates.restartAndUpdate.length).toBeGreaterThan(0)
+      expect(updates.unsavedHint.length).toBeGreaterThan(0)
+      expect(updates.applying.length).toBeGreaterThan(0)
+    }
+    expect(getCatalog('de').updates.restartAndUpdate).toBe('Neu starten & aktualisieren')
+    expect(getCatalog('de').updates.downloadingFallback).toBe('Update wird heruntergeladen …')
+    expect(getCatalog('de').updates.applying).toBe('OpenFaktura wird aktualisiert und startet gleich neu.')
   })
 })
 

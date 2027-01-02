@@ -23,6 +23,12 @@ export interface UpdateState {
 
 export const GITHUB_RELEASES_URL = 'https://github.com/DexterJett/OpenFaktura/releases/latest'
 
+/** Windows: stilles NSIS-Update (`/S`) und App danach wieder starten (`--force-run`). */
+export const WINDOWS_SILENT_UPDATE_INSTALL = {
+  isSilent: true,
+  isForceRunAfter: true
+} as const
+
 export function createInitialUpdateState(
   currentVersion: string,
   packaged: boolean,
@@ -65,7 +71,7 @@ export function updatePrimaryActionLabel(state: UpdateState): string {
     return t('updates.openDownloadPage')
   }
   if (state.status === 'downloaded') {
-    return t('updates.restartAndInstall')
+    return t('updates.restartAndUpdate')
   }
   return t('updates.updateNow')
 }

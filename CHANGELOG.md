@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an OpenFaktura stehen in dieser Datei.
 
+## Unreleased
+
+- Windows-Updates laufen nach Bestätigung still ohne Installationsassistenten und starten OpenFaktura danach automatisch neu
+- Update-Texte sprechen in allen Sprachen von Aktualisieren statt Installieren und erinnern vor dem Neustart an ungespeicherte Eingaben
+
 ## 0.3.0 – 2027-01-01
 
 - Import-Ordner für Rechnungsentwürfe aus JSON- und CSV-Dateien, ohne automatischen Versand oder Freigabe

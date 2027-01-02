@@ -626,16 +626,17 @@ export const pt: Messages = {
     bannerDownloading: 'A versão {{version}} está a ser transferida',
     bannerAvailable: 'Versão {{version}} disponível',
     bannerFallback: 'Atualização disponível',
-    downloadedHint: 'A instalação só começa depois da sua confirmação.',
+    downloadedHint:
+      'A atualização só começa depois da sua confirmação. Guarde primeiro as alterações por guardar.',
     unsignedMacHint:
-      'A instalação automática precisa de uma aplicação Mac assinada. Transfira a nova versão a partir da página de lançamentos.',
+      'A atualização automática precisa de uma aplicação Mac assinada. Transfira a nova versão a partir da página de lançamentos.',
     percentDownloaded: '{{percent}} % transferidos',
     openDownloadPage: 'Abrir página de transferência',
-    restartAndInstall: 'Reiniciar e instalar',
+    restartAndUpdate: 'Reiniciar e atualizar',
     updateNow: 'Atualizar agora',
     aboutTitle: 'Sobre / Atualizações',
     aboutHint:
-      'O OpenFaktura verifica discretamente novas versões no arranque. A instalação só ocorre se concordar.',
+      'O OpenFaktura verifica discretamente novas versões no arranque. A atualização só ocorre se concordar.',
     currentVersion: 'Versão atual: {{version}}',
     loadingVersion: 'A carregar a versão…',
     checkNow: 'Procurar atualizações',
@@ -645,7 +646,7 @@ export const pt: Messages = {
       'A versão {{version}} está disponível. Neste Mac, transfira a nova versão a partir da página de lançamentos, porque a aplicação ainda não está assinada.',
     available: 'A versão {{version}} está disponível.',
     downloading: 'A atualização está a ser transferida ({{percent}} %).',
-    ready: 'A versão {{version}} está pronta para instalação.',
+    ready: 'A versão {{version}} está pronta para atualização.',
     checkFailed: 'A verificação de atualizações falhou.',
     checking: 'A procurar atualizações…',
     currentVersionFallback: 'Versão atual: {{version}}',
@@ -653,7 +654,12 @@ export const pt: Messages = {
     noRelease: 'Ainda não foi encontrada uma atualização publicada.',
     availableGeneric:
       'Está disponível uma nova versão. Transfira a nova versão a partir da página de lançamentos.',
-    downloadingFallback: 'A transferir a atualização'
+    downloadingFallback: 'A transferir a atualização…',
+    confirmRestartTitle: 'Atualizar agora?',
+    confirmRestartMessage: 'O OpenFaktura será atualizado e reiniciará dentro de momentos.',
+    unsavedHint: 'Guarde primeiro as alterações por guardar.',
+    cancelRestart: 'Cancelar',
+    applying: 'O OpenFaktura está a ser atualizado e reiniciará dentro de momentos.'
   },
   menu: {
     about: 'Sobre {{name}}',
