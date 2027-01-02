@@ -1,4 +1,4 @@
-import { app, ipcMain, shell, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, shell, type BrowserWindow, type MessageBoxOptions } from 'electron'
 import electronUpdater from 'electron-updater'
 import { t } from '../shared/i18n'
 import { IpcChannels } from '../shared/ipc'
@@ -6,6 +6,7 @@ import { isMacSignatureError } from '../shared/macSignature'
 import {
   createInitialUpdateState,
   GITHUB_RELEASES_URL,
+  WINDOWS_SILENT_UPDATE_INSTALL,
   type UpdateState
 } from '../shared/updates'
 import { canMacAutoInstallUpdates } from './macSignature'
@@ -180,6 +181,22 @@ export async function downloadUpdate(): Promise<UpdateState> {
   }
 }
 
+async function confirmRestartAndUpdate(): Promise<boolean> {
+  const options: MessageBoxOptions = {
+    type: 'question',
+    buttons: [t('updates.restartAndUpdate'), t('updates.cancelRestart')],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+    title: t('updates.confirmRestartTitle'),
+    message: t('updates.confirmRestartMessage'),
+    detail: t('updates.unsavedHint')
+  }
+  const window = getMainWindow()
+  const result = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options)
+  return result.response === 0
+}
+
 export async function installUpdate(): Promise<UpdateState> {
   if (!state.canAutoInstall) {
     await openReleasesPage()
@@ -188,7 +205,17 @@ export async function installUpdate(): Promise<UpdateState> {
   if (state.status !== 'downloaded') {
     return state
   }
-  autoUpdater.quitAndInstall(false, true)
+  if (!(await confirmRestartAndUpdate())) {
+    return state
+  }
+  setState({
+    message: t('updates.applying')
+  })
+  // oneClick bleibt false für die Erstinstallation; /S macht das Update trotzdem still.
+  autoUpdater.quitAndInstall(
+    WINDOWS_SILENT_UPDATE_INSTALL.isSilent,
+    WINDOWS_SILENT_UPDATE_INSTALL.isForceRunAfter
+  )
   return state
 }
 

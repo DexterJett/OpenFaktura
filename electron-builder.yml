@@ -42,9 +42,14 @@ win:
         - x64
   artifactName: OpenFaktura-Setup.${ext}
 nsis:
+  # Assistent nur für die Erstinstallation. In-App-Updates starten denselben Installer
+  # mit /S --updated --force-run: kein Wizard, bisheriges Verzeichnis aus der Registry,
+  # vorhandene Verknüpfungen bleiben, userData wird nicht angefasst.
   oneClick: false
   perMachine: false
+  allowElevation: true
   allowToChangeInstallationDirectory: true
+  runAfterFinish: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: OpenFaktura

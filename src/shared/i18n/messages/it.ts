@@ -626,16 +626,17 @@ export const it: Messages = {
     bannerDownloading: 'La versione {{version}} è in download',
     bannerAvailable: 'Versione {{version}} disponibile',
     bannerFallback: 'Aggiornamento disponibile',
-    downloadedHint: 'L’installazione parte solo dopo la conferma.',
+    downloadedHint:
+      'L’aggiornamento parte solo dopo la conferma. Salva prima le modifiche non salvate.',
     unsignedMacHint:
-      'L’installazione automatica richiede un’app Mac firmata. Scarica la nuova versione dalla pagina delle release.',
+      'L’aggiornamento automatico richiede un’app Mac firmata. Scarica la nuova versione dalla pagina delle release.',
     percentDownloaded: '{{percent}} % scaricato',
     openDownloadPage: 'Apri pagina di download',
-    restartAndInstall: 'Riavvia e installa',
+    restartAndUpdate: 'Riavvia e aggiorna',
     updateNow: 'Aggiorna ora',
     aboutTitle: 'Informazioni / Aggiornamenti',
     aboutHint:
-      'OpenFaktura controlla in silenzio le nuove versioni all’avvio. L’installazione avviene solo se acconsenti.',
+      'OpenFaktura controlla in silenzio le nuove versioni all’avvio. L’aggiornamento avviene solo se acconsenti.',
     currentVersion: 'Versione attuale: {{version}}',
     loadingVersion: 'Caricamento versione…',
     checkNow: 'Cerca aggiornamenti',
@@ -645,7 +646,7 @@ export const it: Messages = {
       'La versione {{version}} è disponibile. Su questo Mac scarica la nuova versione dalla pagina delle release, perché l’app non è ancora firmata.',
     available: 'La versione {{version}} è disponibile.',
     downloading: 'Aggiornamento in download ({{percent}} %).',
-    ready: 'La versione {{version}} è pronta per l’installazione.',
+    ready: 'La versione {{version}} è pronta per l’aggiornamento.',
     checkFailed: 'Il controllo aggiornamenti non è riuscito.',
     checking: 'Ricerca aggiornamenti…',
     currentVersionFallback: 'Versione attuale: {{version}}',
@@ -653,7 +654,12 @@ export const it: Messages = {
     noRelease: 'Non è ancora stato trovato un aggiornamento pubblicato.',
     availableGeneric:
       'È disponibile una nuova versione. Scarica la nuova versione dalla pagina delle release.',
-    downloadingFallback: 'Download dell’aggiornamento'
+    downloadingFallback: 'Download dell’aggiornamento…',
+    confirmRestartTitle: 'Aggiornare ora?',
+    confirmRestartMessage: 'OpenFaktura verrà aggiornato e si riavvierà a breve.',
+    unsavedHint: 'Salva prima le modifiche non salvate.',
+    cancelRestart: 'Annulla',
+    applying: 'OpenFaktura si sta aggiornando e si riavvierà a breve.'
   },
   menu: {
     about: 'Informazioni su {{name}}',

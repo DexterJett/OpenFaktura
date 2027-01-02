@@ -626,16 +626,17 @@ export const pl: Messages = {
     bannerDownloading: 'Pobieranie wersji {{version}}',
     bannerAvailable: 'Dostępna wersja {{version}}',
     bannerFallback: 'Dostępna aktualizacja',
-    downloadedHint: 'Instalacja rozpocznie się dopiero po potwierdzeniu.',
+    downloadedHint:
+      'Aktualizacja rozpocznie się dopiero po potwierdzeniu. Najpierw zapisz niezapisane zmiany.',
     unsignedMacHint:
-      'Automatyczna instalacja wymaga podpisanej aplikacji Mac. Pobierz nową wersję ze strony wydań.',
+      'Automatyczna aktualizacja wymaga podpisanej aplikacji Mac. Pobierz nową wersję ze strony wydań.',
     percentDownloaded: 'Pobrano {{percent}} %',
     openDownloadPage: 'Otwórz stronę pobierania',
-    restartAndInstall: 'Uruchom ponownie i zainstaluj',
+    restartAndUpdate: 'Uruchom ponownie i zaktualizuj',
     updateNow: 'Aktualizuj teraz',
     aboutTitle: 'Informacje / Aktualizacje',
     aboutHint:
-      'OpenFaktura przy starcie dyskretnie sprawdza nowe wersje. Instalacja następuje tylko po Twojej zgodzie.',
+      'OpenFaktura przy starcie dyskretnie sprawdza nowe wersje. Aktualizacja następuje tylko po Twojej zgodzie.',
     currentVersion: 'Aktualna wersja: {{version}}',
     loadingVersion: 'Ładowanie wersji…',
     checkNow: 'Sprawdź aktualizacje',
@@ -645,7 +646,7 @@ export const pl: Messages = {
       'Dostępna jest wersja {{version}}. Na tym Macu pobierz nową wersję ze strony wydań, ponieważ aplikacja nie jest jeszcze podpisana.',
     available: 'Dostępna jest wersja {{version}}.',
     downloading: 'Pobieranie aktualizacji ({{percent}} %).',
-    ready: 'Wersja {{version}} jest gotowa do instalacji.',
+    ready: 'Wersja {{version}} jest gotowa do aktualizacji.',
     checkFailed: 'Sprawdzanie aktualizacji nie powiodło się.',
     checking: 'Trwa sprawdzanie aktualizacji…',
     currentVersionFallback: 'Aktualna wersja: {{version}}',
@@ -653,7 +654,12 @@ export const pl: Messages = {
     noRelease: 'Nie znaleziono jeszcze opublikowanej aktualizacji.',
     availableGeneric:
       'Dostępna jest nowa wersja. Pobierz nową wersję ze strony wydań.',
-    downloadingFallback: 'Pobieranie aktualizacji'
+    downloadingFallback: 'Pobieranie aktualizacji…',
+    confirmRestartTitle: 'Zaktualizować teraz?',
+    confirmRestartMessage: 'OpenFaktura zostanie zaktualizowana i zaraz uruchomi się ponownie.',
+    unsavedHint: 'Najpierw zapisz niezapisane zmiany.',
+    cancelRestart: 'Anuluj',
+    applying: 'OpenFaktura jest aktualizowana i zaraz uruchomi się ponownie.'
   },
   menu: {
     about: 'O programie {{name}}',

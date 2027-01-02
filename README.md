@@ -51,7 +51,7 @@ Klicke auf den Knopf für deinen Computer. Der Download startet sofort. Du brauc
 
 ### Updates
 
-Nach der Installation musst du Updates nicht selbst suchen. OpenFaktura bietet neue Versionen in der App an. Du entscheidest, ob du aktualisieren möchtest.
+Nach der Installation musst du Updates nicht selbst suchen. OpenFaktura bietet neue Versionen in der App an. Du entscheidest, ob du aktualisieren möchtest. Unter Windows läuft das Update danach ohne Installationsassistenten: Speichere ungespeicherte Eingaben, klicke auf **Neu starten & aktualisieren**, und OpenFaktura startet nach der Aktualisierung von selbst wieder. Firmendaten und Belege bleiben erhalten. Auf einem unsignierten Mac öffnet die App weiterhin die Release-Seite.
 
 **English installation, in short:** Windows: open `OpenFaktura-Setup.exe`. If Windows protects the PC, click **More info**, then **Run anyway**. Mac: open the downloaded file, drag OpenFaktura into **Applications**, then open it. If macOS blocks the first start, go to **System Settings → Privacy & Security** and click **Open Anyway**. After that, updates are offered inside the app.
 

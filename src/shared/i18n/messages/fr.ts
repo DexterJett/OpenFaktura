@@ -626,16 +626,17 @@ export const fr: Messages = {
     bannerDownloading: 'La version {{version}} est en cours de téléchargement',
     bannerAvailable: 'Version {{version}} disponible',
     bannerFallback: 'Mise à jour disponible',
-    downloadedHint: 'L’installation ne démarre qu’après votre confirmation.',
+    downloadedHint:
+      'La mise à jour ne démarre qu’après votre confirmation. Veuillez d’abord enregistrer les saisies non enregistrées.',
     unsignedMacHint:
-      'L’installation automatique nécessite une application Mac signée. Veuillez télécharger la nouvelle version depuis la page des versions.',
+      'La mise à jour automatique nécessite une application Mac signée. Veuillez télécharger la nouvelle version depuis la page des versions.',
     percentDownloaded: '{{percent}} % téléchargés',
     openDownloadPage: 'Ouvrir la page de téléchargement',
-    restartAndInstall: 'Redémarrer et installer',
+    restartAndUpdate: 'Redémarrer et mettre à jour',
     updateNow: 'Mettre à jour maintenant',
     aboutTitle: 'À propos / Mises à jour',
     aboutHint:
-      'OpenFaktura vérifie discrètement les nouvelles versions au démarrage. L’installation n’a lieu que si vous l’acceptez.',
+      'OpenFaktura vérifie discrètement les nouvelles versions au démarrage. La mise à jour n’a lieu que si vous l’acceptez.',
     currentVersion: 'Version actuelle : {{version}}',
     loadingVersion: 'Chargement de la version…',
     checkNow: 'Rechercher des mises à jour',
@@ -645,7 +646,7 @@ export const fr: Messages = {
       'La version {{version}} est disponible. Sur ce Mac, veuillez télécharger la nouvelle version depuis la page des versions, car l’application n’est pas encore signée.',
     available: 'La version {{version}} est disponible.',
     downloading: 'La mise à jour est en cours de téléchargement ({{percent}} %).',
-    ready: 'La version {{version}} est prête à être installée.',
+    ready: 'La version {{version}} est prête à être mise à jour.',
     checkFailed: 'La vérification des mises à jour a échoué.',
     checking: 'Recherche de mises à jour…',
     currentVersionFallback: 'Version actuelle : {{version}}',
@@ -653,7 +654,12 @@ export const fr: Messages = {
     noRelease: 'Aucune mise à jour publiée n’a encore été trouvée.',
     availableGeneric:
       'Une nouvelle version est disponible. Veuillez télécharger la nouvelle version depuis la page des versions.',
-    downloadingFallback: 'Téléchargement de la mise à jour'
+    downloadingFallback: 'Téléchargement de la mise à jour…',
+    confirmRestartTitle: 'Mettre à jour maintenant ?',
+    confirmRestartMessage: 'OpenFaktura va être mis à jour et redémarrera ensuite.',
+    unsavedHint: 'Veuillez enregistrer les saisies non enregistrées avant de continuer.',
+    cancelRestart: 'Annuler',
+    applying: 'OpenFaktura est en cours de mise à jour et va redémarrer.'
   },
   menu: {
     about: 'À propos de {{name}}',

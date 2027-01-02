@@ -623,19 +623,20 @@ export const de = {
   },
   updates: {
     bannerReady: 'Version {{version}} ist bereit',
-    bannerDownloading: 'Version {{version}} wird geladen',
+    bannerDownloading: 'Version {{version}} wird heruntergeladen',
     bannerAvailable: 'Version {{version}} verfügbar',
     bannerFallback: 'Update verfügbar',
-    downloadedHint: 'Die Installation startet erst nach Ihrer Bestätigung.',
+    downloadedHint:
+      'Die Aktualisierung startet erst nach Ihrer Bestätigung. Ungespeicherte Eingaben bitte vorher speichern.',
     unsignedMacHint:
-      'Automatische Installation braucht eine signierte Mac-App. Bitte die neue Version von der Release-Seite laden.',
+      'Automatische Aktualisierung braucht eine signierte Mac-App. Bitte die neue Version von der Release-Seite laden.',
     percentDownloaded: '{{percent}} % heruntergeladen',
     openDownloadPage: 'Download-Seite öffnen',
-    restartAndInstall: 'Neu starten & installieren',
+    restartAndUpdate: 'Neu starten & aktualisieren',
     updateNow: 'Jetzt aktualisieren',
     aboutTitle: 'Über / Updates',
     aboutHint:
-      'OpenFaktura prüft beim Start still nach neuen Versionen. Installiert wird nur, wenn Sie zustimmen.',
+      'OpenFaktura prüft beim Start still nach neuen Versionen. Aktualisiert wird nur, wenn Sie zustimmen.',
     currentVersion: 'Aktuelle Version: {{version}}',
     loadingVersion: 'Version wird geladen…',
     checkNow: 'Nach Updates suchen',
@@ -644,8 +645,8 @@ export const de = {
     availableUnsigned:
       'Version {{version}} ist verfügbar. Auf diesem Mac bitte die neue Version von der Release-Seite laden, weil die App noch nicht signiert ist.',
     available: 'Version {{version}} ist verfügbar.',
-    downloading: 'Update wird geladen ({{percent}} %).',
-    ready: 'Version {{version}} ist bereit zur Installation.',
+    downloading: 'Update wird heruntergeladen ({{percent}} %).',
+    ready: 'Version {{version}} ist bereit zur Aktualisierung.',
     checkFailed: 'Die Update-Prüfung ist fehlgeschlagen.',
     checking: 'Es wird nach Updates gesucht…',
     currentVersionFallback: 'Aktuelle Version: {{version}}',
@@ -653,7 +654,12 @@ export const de = {
     noRelease: 'Es wurde noch kein veröffentlichtes Update gefunden.',
     availableGeneric:
       'Eine neue Version ist verfügbar. Bitte die neue Version von der Release-Seite laden.',
-    downloadingFallback: 'Update wird geladen'
+    downloadingFallback: 'Update wird heruntergeladen …',
+    confirmRestartTitle: 'Jetzt aktualisieren?',
+    confirmRestartMessage: 'OpenFaktura wird aktualisiert und startet gleich neu.',
+    unsavedHint: 'Bitte ungespeicherte Eingaben vorher speichern.',
+    cancelRestart: 'Abbrechen',
+    applying: 'OpenFaktura wird aktualisiert und startet gleich neu.'
   },
   menu: {
     about: 'Über {{name}}',
